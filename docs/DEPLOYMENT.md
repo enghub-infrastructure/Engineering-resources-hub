@@ -1,13 +1,13 @@
 # Production deployment
 
-This repository can deploy as a static React site and a long-running Node API. The API uses PostgreSQL for accounts, sessions, academic records, resource metadata, and governance; file bytes can be stored in a private Cloudflare R2 bucket. Select hosting services that support Node.js 24 or newer, persistent PostgreSQL connections, TLS, and environment secrets.
+The web app can deploy to Vercel as a static React site. The API remains a separate long-running Node service and uses PostgreSQL for accounts, sessions, academic records, resource metadata, and governance; file bytes can be stored in a private Cloudflare R2 bucket. Select an API host that supports Node.js 24 or newer, persistent PostgreSQL connections, TLS, and environment secrets.
 
 ## Production topology
 
-- Publish the web build from `apps/web/dist` on a static web host.
+- Publish the web build from `apps/web/dist` on Vercel. The root `vercel.json` builds the shared package and web workspace and serves React Router paths through the SPA entry point.
 - Run the API as a persistent Node service from the monorepo root with `npm run start:api`.
-- Route requests from the website's `/api/*` path to the API, preserving request and response headers, cookies, and streaming bodies. The frontend uses relative `/api/v1` URLs; Vite's proxy only serves local development.
-- Prefer website and API hostnames under the same registrable domain, such as `enghub.example.com` and `api.example.com`. The session cookies use `SameSite=Lax`; unrelated site domains can prevent browser cookies from accompanying API requests.
+- Set Vercel's `VITE_API_ORIGIN` build environment variable to the API's HTTPS origin (for example `https://api.example.com`). The frontend sends `/api/v1` requests directly to that origin, including credentials; Vite's proxy only serves local development.
+- Assign the Vercel project a custom website domain and keep the API hostname under the same registrable domain, such as `enghub.example.com` and `api.example.com`. The session cookies use `SameSite=Lax`; unrelated site domains can prevent browser cookies from accompanying API requests.
 - Configure `WEB_ORIGIN` to the exact website origin, including `https://` and no path. The API enables credentialed CORS for this origin.
 
 ## Build and start
@@ -19,7 +19,7 @@ npm ci
 npm run build:production
 ```
 
-Configure the web host to publish `apps/web/dist`. Configure the API service start command as:
+Configure the Vercel project with the repository root as its Root Directory, `npm run build:web:production` as its Build Command, and `apps/web/dist` as its Output Directory. Set `VITE_API_ORIGIN` in Vercel for Production and Preview environments as appropriate; Vite embeds this value at build time. Configure the API service start command as:
 
 ```sh
 npm run start:api
