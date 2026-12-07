@@ -30,6 +30,22 @@ const environmentSchema = z.object({
   }, 'must use smtp: or smtps:').optional(),
   EMAIL_FROM: z.string().trim().min(3).optional(),
 }).superRefine((values, context) => {
+  if (values.NODE_ENV === 'production') {
+    let sslMode: string | null = null;
+    try {
+      sslMode = new URL(values.DATABASE_URL).searchParams.get('sslmode')?.toLowerCase() ?? null;
+    } catch {
+      // The DATABASE_URL validator reports malformed URLs without echoing their contents.
+    }
+    if (!sslMode || !['require', 'verify-ca', 'verify-full'].includes(sslMode)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'must require SSL in production (sslmode=require, verify-ca, or verify-full).',
+      });
+    }
+  }
+
   const r2Keys = ['R2_ENDPOINT', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const;
   const hasR2Configuration = r2Keys.some((key) => Boolean(values[key]));
   if (values.RESOURCE_STORAGE_PROVIDER === 'r2' || hasR2Configuration) {
