@@ -1406,6 +1406,17 @@ a {
   margin-bottom: 23px;
 }
 
+.account-dashboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.account-dashboard-signout-error {
+  margin: -12px 0 18px;
+}
+
 .account-dashboard-heading h1 {
   margin: 0;
   color: #111827;

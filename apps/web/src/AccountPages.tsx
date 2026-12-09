@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { PublicHeader } from './PublicHeader';
-import type { AuthUser } from './auth';
+import { useAuth, type AuthUser } from './auth';
 import { ResourceSubmission } from './ResourceSubmission';
 import { apiMutation, apiRequest } from './api';
 
@@ -153,6 +153,10 @@ function TagList({ values }: { values: string[] }) {
 }
 
 export function AccountDashboard({ user }: { user: AuthUser }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
   const [status, setStatus] = useState<'ALL' | ResourceItem['status']>('ALL');
   const [page, setPage] = useState(1);
   const resourcesQuery = useQuery({
@@ -166,10 +170,24 @@ export function AccountDashboard({ user }: { user: AuthUser }) {
   const canSubmit = user.roleAssignments.some((assignment) => ['STUDENT', 'CONTRIBUTOR', 'SUPER_ADMIN'].includes(assignment.role));
   const filters: Array<'ALL' | ResourceItem['status']> = ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'REMOVED'];
 
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    setSignOutError('');
+    try {
+      await signOut();
+      navigate('/login', { replace: true });
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out. Please try again.');
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   return <div className="site-shell">
     <PublicHeader />
     <main className="account-page account-dashboard">
-      <div className="account-dashboard-heading"><div><p className="eyebrow">YOUR ENGHUB ACCOUNT</p><h1>My account</h1><p>Manage your details and keep track of your contributions.</p></div>{canSubmit && <Link className="button button-purple" to="/app/resources/new">Upload a resource <span aria-hidden="true">＋</span></Link>}</div>
+      <div className="account-dashboard-heading"><div><p className="eyebrow">YOUR ENGHUB ACCOUNT</p><h1>My account</h1><p>Manage your details and keep track of your contributions.</p></div><div className="account-dashboard-actions">{canSubmit && <Link className="button button-purple" to="/app/resources/new">Upload a resource <span aria-hidden="true">＋</span></Link>}<button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>{isSigningOut ? 'Signing out…' : 'Sign out'}</button></div></div>
+      {signOutError && <p className="auth-error account-dashboard-signout-error" role="alert">{signOutError}</p>}
 
       <section className="account-overview" aria-labelledby="account-details-title">
         <div className="account-identity">
