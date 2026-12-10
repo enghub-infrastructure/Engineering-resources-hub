@@ -15,6 +15,8 @@ export const loginSchema = z.object({
 
 export const verifyEmailSchema = z.object({ token: z.string().min(32).max(256) }).strict();
 export const resendVerificationSchema = z.object({ email: z.string().trim().toLowerCase().max(254).pipe(z.email()) }).strict();
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().max(254).pipe(z.email()) }).strict();
+export const resetPasswordSchema = z.object({ token: z.string().min(32).max(256), password }).strict();
 
 export const grantRoleSchema = z.object({
   role: z.enum(['SUPER_ADMIN', 'UNIVERSITY_ADMIN', 'MODERATOR', 'CONTRIBUTOR', 'STUDENT']),

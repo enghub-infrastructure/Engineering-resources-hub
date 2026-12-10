@@ -24,6 +24,8 @@ The readiness endpoint returns `200` when ready and `503` when the database chec
 | `POST` | `/api/v1/auth/login` | Authenticate and start a session |
 | `POST` | `/api/v1/auth/verify-email` | Verify an email using a one-time token and start an authenticated session |
 | `POST` | `/api/v1/auth/resend-verification` | Request a new verification link without revealing account existence |
+| `POST` | `/api/v1/auth/forgot-password` | Request a password reset link without revealing account existence |
+| `POST` | `/api/v1/auth/reset-password` | Set a new password using a one-time reset token |
 | `GET` | `/api/v1/auth/me` | Get the signed-in account and role grants |
 | `GET` | `/api/v1/auth/admin/users` | Search/paginate user accounts and role assignments (Super Administrator only) |
 | `GET` | `/api/v1/auth/me/academic-profile` | Get the signed-in user's optional academic profile |
@@ -46,6 +48,8 @@ Academic profile fields are optional and may be set to `null`. `PUT /auth/me/aca
 The profile username is required, normalized to lowercase, must be 3–30 characters using letters, numbers, or underscores, and is unique. Avatar URLs require HTTPS; GitHub and LinkedIn URLs must use their respective domains. Bios are limited to 280 characters. Preference selections are validated against server-defined resource-kind, learning-interest, and learning-goal enums. Other profile fields and preferences are optional. All profile and preference updates require authentication and a CSRF token.
 
 New accounts receive the Student role after signup and must verify their email before signing in. Students, Contributors, and Super Administrators may submit resources; submissions remain private and pending until moderated. A University Administrator can grant Moderator or Contributor roles inside their own university. Only a Super Administrator can grant University Administrator or Super Administrator roles. Privileged role grants require the target account to have a verified email. Super Administrators manage users and roles through the user administration API and web workspace. Guest is anonymous public access, not an account role. The first Super Administrator is created from the repository root with `npm run auth:bootstrap-admin`, with `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, and `BOOTSTRAP_ADMIN_PASSWORD` set only in that command's process environment. Never commit or add bootstrap credentials to `.env.example`.
+
+Password recovery is available to active, email-verified accounts. Reset tokens are stored as hashes, expire after 30 minutes, and can be used once. Successful reset revokes all existing sessions. Forgot-password responses are generic whether or not an eligible account exists; both recovery endpoints are rate limited.
 
 ## Academic endpoints
 

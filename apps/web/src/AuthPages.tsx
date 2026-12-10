@@ -33,6 +33,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isRegistering = mode === 'register';
+  const passwordResetComplete = Boolean((location.state as { passwordResetComplete?: boolean } | null)?.passwordResetComplete);
   const destination = (location.state as { from?: string } | null)?.from;
   const returnTo = destination?.startsWith('/') && !destination.startsWith('//') ? destination : '/account';
 
@@ -81,6 +82,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       description={isRegistering ? 'Create a student account to share academic resources and support your classmates.' : 'Sign in to manage your account and continue contributing to your courses.'}
     >
       <form className="auth-form" onSubmit={handleSubmit}>
+        {!isRegistering && passwordResetComplete && <div className="submission-success" role="status"><strong>Password updated</strong><span>Your password has been reset. Sign in with your new password.</span></div>}
         {isRegistering && <label>Full name<input autoComplete="name" name="displayName" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={100} required /></label>}
         <label>Email address<input type="email" autoComplete="email" name="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required /></label>
         <label>Password<div className="password-control"><input id="signup-password" type={passwordVisible ? 'text' : 'password'} autoComplete={isRegistering ? 'new-password' : 'current-password'} name="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={isRegistering ? 12 : undefined} maxLength={72} required aria-describedby={isRegistering ? 'password-hint' : undefined} /><button className="password-visibility" type="button" aria-controls={isRegistering ? 'signup-password signup-password-confirm' : 'signup-password'} onClick={() => setPasswordVisible(!passwordVisible)}>{passwordVisible ? 'Hide' : 'Show'}</button></div></label>
@@ -99,6 +101,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         {error && <p className="auth-error" role="alert">{error}</p>}
         {!isRegistering && error.toLowerCase().includes('verify your email') && <p className="auth-switch"><Link to={`/verify-email?email=${encodeURIComponent(email)}`}>Resend a verification link</Link></p>}
         {isRegistering && error.toLowerCase().includes('verification email') && <p className="auth-switch"><Link to={`/verify-email?email=${encodeURIComponent(email)}`}>Request a verification link</Link></p>}
+        {!isRegistering && <p className="auth-switch auth-inline-link"><Link to="/forgot-password">Forgot your password?</Link></p>}
         <button className="button button-purple auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Please wait…' : isRegistering ? 'Create account' : 'Sign in'}</button>
       </form>
       <p className="auth-switch">{isRegistering ? 'Already have an account?' : 'New to EngHub?'} <Link to={isRegistering ? '/login' : '/register'}>{isRegistering ? 'Sign in' : 'Create an account'}</Link></p>
@@ -129,6 +132,94 @@ export function ProtectedResourceSubmissionPage() {
 
 export function LoginPage() { return <AuthForm mode="login" />; }
 export function RegisterPage() { return <AuthForm mode="register" />; }
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [requested, setRequested] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setIsSubmitting(true);
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      setRequested(true);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not request a password reset. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return <AuthFrame eyebrow="ACCOUNT RECOVERY" title="Forgot your password?" description="Enter the email address associated with your account. If it’s eligible, we’ll send a password reset link.">
+    {requested && <div className="submission-success" role="status"><strong>Request received</strong><span>If an active, verified account matches that address, reset instructions will be sent shortly. Check your inbox and spam folder.</span></div>}
+    <form className="auth-form" onSubmit={handleSubmit}>
+      <label>Email address<input type="email" autoComplete="email" name="email" value={email} onChange={(event) => { setEmail(event.target.value); setRequested(false); }} maxLength={254} required /></label>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <button className="button button-purple auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Please wait…' : 'Send reset link'}</button>
+    </form>
+    <p className="auth-switch"><Link to="/login">Return to sign in</Link></p>
+  </AuthFrame>;
+}
+
+export function ResetPasswordPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const token = new URLSearchParams(location.hash.slice(1)).get('token') ?? '';
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    if (password.length < 12) {
+      setError('Choose a password with at least 12 characters.');
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError('Your password must be no more than 72 UTF-8 bytes.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('The passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, password }),
+      });
+      navigate('/login', { replace: true, state: { passwordResetComplete: true } });
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : 'Could not reset your password. Request a new link and try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return <AuthFrame eyebrow="ACCOUNT RECOVERY" title="Choose a new password" description="Your new password must be at least 12 characters and no more than 72 UTF-8 bytes.">
+    {!token && <p className="auth-error" role="alert">This reset link is missing its token. Request a new password reset link.</p>}
+    <form className="auth-form" onSubmit={handleSubmit}>
+      <label>New password<div className="password-control"><input id="reset-password" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} maxLength={72} required disabled={!token} /><button className="password-visibility" type="button" aria-controls="reset-password reset-password-confirm" onClick={() => setPasswordVisible(!passwordVisible)}>{passwordVisible ? 'Hide' : 'Show'}</button></div></label>
+      <label>Confirm new password<input id="reset-password-confirm" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} maxLength={72} required disabled={!token} /></label>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <button className="button button-purple auth-submit" type="submit" disabled={isSubmitting || !token}>{isSubmitting ? 'Saving…' : 'Reset password'}</button>
+    </form>
+    <p className="auth-switch"><Link to="/forgot-password">Request another reset link</Link></p>
+  </AuthFrame>;
+}
 
 export function VerifyEmailPage() {
   const { acceptVerifiedSession } = useAuth();

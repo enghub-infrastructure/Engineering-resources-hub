@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { LoginPage, ProtectedAccount, ProtectedResourceSubmissionPage, RegisterPage, VerifyEmailPage } from './AuthPages';
+import { ForgotPasswordPage, LoginPage, ProtectedAccount, ProtectedResourceSubmissionPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './AuthPages';
 import { AcademicOnboarding } from './AcademicOnboarding';
 import { PublicHeader } from './PublicHeader';
 import { CourseDetailPage, ExplorePage, ResourceDetailPage, UniversitiesPage, UniversityDetailPage } from './DiscoveryPages';
@@ -298,6 +298,8 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/onboarding" element={<AcademicOnboarding />} />
       <Route path="/account" element={<ProtectedAccount />} />
       <Route path="/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug" element={<DepartmentPage />} />

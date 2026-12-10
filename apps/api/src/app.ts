@@ -34,7 +34,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(express.json({ limit: '1mb' }));
   app.use('/health', createHealthRouter(databaseHealthCheck));
   app.use('/api/v1', attachSession, (request, response, next) => {
-    const preAuthMutation = ['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-verification'].includes(request.path);
+    const preAuthMutation = ['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-verification', '/auth/forgot-password', '/auth/reset-password'].includes(request.path);
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) && request.auth && !preAuthMutation) {
       requireCsrf(request, response, next);
       return;

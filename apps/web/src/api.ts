@@ -27,7 +27,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   const headers = new Headers(init.headers);
   const routePath = path.startsWith('/api/v1/') ? path.slice('/api/v1'.length) : path;
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
-    if (!headers.has('X-CSRF-Token') && !['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-verification'].includes(routePath)) {
+    if (!headers.has('X-CSRF-Token') && !['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-verification', '/auth/forgot-password', '/auth/reset-password'].includes(routePath)) {
       const csrfResponse = await fetch(apiUrl('/auth/csrf'), { credentials: 'include' });
       const csrfEnvelope = await readEnvelope<{ csrfToken: string }>(csrfResponse);
       headers.set('X-CSRF-Token', csrfEnvelope.data.csrfToken);

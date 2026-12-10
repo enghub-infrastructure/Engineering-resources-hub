@@ -4,8 +4,9 @@ import { ApiError } from '../../errors/ApiError.js';
 import { prisma } from '../../infrastructure/database.js';
 import { createSession, findLoginUser, register, revokeSession, sessionLifetimeMs } from './auth.service.js';
 import { clearSessionCookies, csrfCookieValue, makeSessionCookies } from './auth.middleware.js';
-import { loginSchema, registerSchema, resendVerificationSchema, verifyEmailSchema } from './auth.schemas.js';
+import { forgotPasswordSchema, loginSchema, registerSchema, resendVerificationSchema, resetPasswordSchema, verifyEmailSchema } from './auth.schemas.js';
 import { resendEmailVerification, sendEmailVerification, verifyEmailAddress } from './email-verification.service.js';
+import { requestPasswordReset, resetPassword } from './password-reset.service.js';
 
 function validationError(issues: Array<{ path: PropertyKey[]; message: string[] | string }>) {
   return new ApiError(400, 'VALIDATION_ERROR', 'Request data is invalid.', issues.map((issue) => ({ path: issue.path.join('.'), message: String(issue.message) })));
@@ -53,6 +54,25 @@ export const resendVerificationController: RequestHandler = async (request, resp
       console.error('[auth] Could not send a verification email.', error instanceof Error ? error.message : 'Unexpected email delivery error.');
     }
     response.json({ data: { message: 'If the address needs verification, a new link will be sent shortly.' } });
+  } catch (error) { next(error); }
+};
+
+export const forgotPasswordController: RequestHandler = async (request, response, next) => {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(request.body);
+    if (!parsed.success) throw validationError(parsed.error.issues);
+    const deliverEmail = await requestPasswordReset(parsed.data.email);
+    response.json({ data: { message: 'If an active, verified account matches that address, password reset instructions will be sent shortly.' } });
+    if (deliverEmail) void deliverEmail();
+  } catch (error) { next(error); }
+};
+
+export const resetPasswordController: RequestHandler = async (request, response, next) => {
+  try {
+    const parsed = resetPasswordSchema.safeParse(request.body);
+    if (!parsed.success) throw validationError(parsed.error.issues);
+    await resetPassword(parsed.data.token, parsed.data.password);
+    response.json({ data: { message: 'Your password has been reset. Sign in with your new password.' } });
   } catch (error) { next(error); }
 };
 

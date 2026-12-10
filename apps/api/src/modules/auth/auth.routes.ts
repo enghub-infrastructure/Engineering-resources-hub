@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { validateRequest } from '../../middleware/validateRequest.js';
 import { requireAnyRole, requireAuth, requireCsrf, requireTrustedOrigin } from './auth.middleware.js';
-import { csrfController, loginController, logoutController, meController, registerController, resendVerificationController, verifyEmailController } from './auth.controller.js';
-import { grantIdParamsSchema, grantRoleSchema, resendVerificationSchema, userIdParamsSchema, verifyEmailSchema } from './auth.schemas.js';
+import { csrfController, forgotPasswordController, loginController, logoutController, meController, registerController, resendVerificationController, resetPasswordController, verifyEmailController } from './auth.controller.js';
+import { forgotPasswordSchema, grantIdParamsSchema, grantRoleSchema, resendVerificationSchema, resetPasswordSchema, userIdParamsSchema, verifyEmailSchema } from './auth.schemas.js';
 import { grantRole, revokeRole } from './role.service.js';
 import { ApiError } from '../../errors/ApiError.js';
 import { getAcademicProfileController, saveAcademicProfileController } from './academic-profile.controller.js';
@@ -31,10 +31,20 @@ const verificationLimiter = rateLimit({
   handler: (_request, response) => response.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many verification requests. Try again later.' } }),
 });
 
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_request, response) => response.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many password reset requests. Try again later.' } }),
+});
+
 authRouter.post('/register', requireTrustedOrigin, credentialLimiter, registerController);
 authRouter.post('/login', requireTrustedOrigin, credentialLimiter, loginController);
 authRouter.post('/verify-email', requireTrustedOrigin, verificationLimiter, validateRequest({ body: verifyEmailSchema }), verifyEmailController);
 authRouter.post('/resend-verification', requireTrustedOrigin, verificationLimiter, validateRequest({ body: resendVerificationSchema }), resendVerificationController);
+authRouter.post('/forgot-password', requireTrustedOrigin, passwordResetLimiter, validateRequest({ body: forgotPasswordSchema }), forgotPasswordController);
+authRouter.post('/reset-password', requireTrustedOrigin, passwordResetLimiter, validateRequest({ body: resetPasswordSchema }), resetPasswordController);
 authRouter.get('/me', requireAuth, meController);
 authRouter.get('/me/academic-profile', requireAuth, getAcademicProfileController);
 authRouter.put('/me/academic-profile', requireAuth, validateRequest({ body: academicProfileInputSchema }), saveAcademicProfileController);

@@ -1336,6 +1336,11 @@ a {
   font-size: 11px;
 }
 
+.auth-form .auth-inline-link {
+  margin: -8px 0 0;
+  text-align: right;
+}
+
 .auth-switch a {
   color: #6d35d1;
   font-weight: 750;
