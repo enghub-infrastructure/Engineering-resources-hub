@@ -4174,7 +4174,7 @@ a {
   width: min(1180px, calc(100% - 48px));
   min-height: calc(100vh - 100px);
   margin: 0 auto;
-  padding: 34px 0 80px;
+  padding: 12px 0 80px;
 }
 
 .operations-heading {
@@ -4219,7 +4219,7 @@ a {
   align-items: end;
   justify-content: space-between;
   gap: 18px;
-  margin: 30px 0 20px;
+  margin: 0 0 20px;
 }
 
 .admin-title h1 {
@@ -4776,3 +4776,40 @@ a {
 .admin-resource-card+.admin-resource-card {
   margin-top: 16px;
 }
+
+.academic-management-page .eyebrow { margin: 0 0 7px; color: #7c3aed; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.academic-management-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid #e8eaf0; }
+.academic-management-tabs button, .academic-record-actions button, .academic-offerings button, .academic-record-card>button { min-height: 34px; padding: 0 11px; border: 1px solid #e0e3e9; border-radius: 7px; background: #fff; color: #4f596a; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.academic-management-tabs button.is-active { border-color: #e6ddff; background: #f2edff; color: #5b21b6; }
+.academic-workspace { display: grid; gap: 16px; }
+.academic-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 14px; border: 1px solid #e6e9ef; border-radius: 12px; background: #fff; }
+.academic-toolbar>label:not(.academic-checkbox), .academic-form>label { display: grid; flex: 1 1 210px; gap: 6px; color: #566174; font-size: 10px; font-weight: 700; }
+.academic-toolbar select, .academic-form input, .academic-form select, .academic-form textarea, .academic-record-actions input { min-height: 39px; padding: 8px 10px; border: 1px solid #dfe3eb; border-radius: 8px; background: #fff; color: #263247; font: inherit; font-size: 11px; }
+.academic-form textarea { min-height: 75px; resize: vertical; }
+.academic-checkbox { display: flex; align-items: center; gap: 7px; color: #626d7e; font-size: 10px; }
+.academic-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; border: 1px solid #e6e9ef; border-radius: 12px; background: #fff; }
+.academic-form h2, .academic-panel-intro { flex-basis: 100%; }
+.academic-form h2, .academic-panel-intro h2 { margin: 0; color: #202b3e; font-size: 16px; }
+.academic-panel-intro p { margin: 6px 0 0; color: #717b8c; font-size: 11px; line-height: 1.6; }
+.academic-record-list { display: grid; gap: 11px; }
+.academic-record-card { display: grid; gap: 13px; padding: 16px; border: 1px solid #e6e9ef; border-radius: 12px; background: #fff; }
+.academic-record-heading { display: flex; justify-content: space-between; gap: 12px; }
+.academic-record-heading h2, .academic-record-card h2 { margin: 7px 0 4px; color: #202b3e; font-size: 15px; }
+.academic-record-heading p, .academic-record-card p { margin: 4px 0; color: #707b8d; font-size: 10px; line-height: 1.6; }
+.academic-offerings { display: grid; gap: 7px; }
+.academic-offerings>div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; background: #f8f9fb; }
+.academic-offerings>div>span:first-child { flex: 1 1 auto; color: #525e70; font-size: 10px; }
+.academic-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.academic-record-actions button:hover, .academic-offerings button:hover, .academic-record-card>button:hover { border-color: #c8b5ff; color: #5b21b6; }
+.academic-form-inline { padding: 12px; background: #fafaff; }
+.academic-form-inline>label { flex: 1 1 160px; }
+.academic-inline-reason { display: flex; align-items: center; gap: 6px; color: #657083; font-size: 10px; }
+.academic-inline-reason input { max-width: 220px; }
+.academic-structure-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.academic-structure-list li { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border: 1px solid #e8eaf0; border-radius: 8px; color: #657083; font-size: 10px; }
+.academic-structure-list strong { color: #273348; }
+.academic-audit-item { padding: 12px; border: 1px solid #e6e9ef; border-radius: 9px; background: #fff; color: #596579; font-size: 10px; }
+.academic-audit-item summary { cursor: pointer; font-weight: 700; }
+.academic-audit-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.academic-audit-values pre { overflow: auto; max-height: 280px; padding: 10px; border-radius: 7px; background: #f7f8fa; font-size: 9px; }
+@media (max-width: 720px) { .academic-record-heading, .academic-record-actions, .academic-toolbar { align-items: stretch; flex-direction: column; } .academic-inline-reason { align-items: stretch; flex-direction: column; } .academic-audit-values { grid-template-columns: 1fr; } }

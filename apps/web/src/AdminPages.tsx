@@ -19,16 +19,6 @@ function hasRole(user: ReturnType<typeof useAuth>['user'], role: string) {
   return Boolean(user?.roleAssignments.some((assignment) => assignment.role === role));
 }
 
-function WorkspaceNav({ active }: { active: 'resources' | 'users' | 'queue' | 'governance' }) {
-  const { user } = useAuth();
-  return <div className="operations-heading"><div><p className="eyebrow">ENGHUB OPERATIONS</p><nav className="operations-nav" aria-label="Operations navigation">
-    {(hasRole(user, 'SUPER_ADMIN') || hasRole(user, 'UNIVERSITY_ADMIN')) && <Link className={active === 'resources' ? 'is-active' : ''} to="/app/admin/resources">Resource review</Link>}
-    {hasRole(user, 'SUPER_ADMIN') && <Link className={active === 'users' ? 'is-active' : ''} to="/app/admin/users">Users & roles</Link>}
-    {(hasRole(user, 'MODERATOR') || hasRole(user, 'SUPER_ADMIN')) && <Link className={active === 'queue' ? 'is-active' : ''} to="/app/moderation/queue">Review queue</Link>}
-    {(hasRole(user, 'MODERATOR') || hasRole(user, 'SUPER_ADMIN')) && <Link className={active === 'governance' ? 'is-active' : ''} to="/app/governance/resources">Resource governance</Link>}
-  </nav></div><Link className="text-link" to="/account">My account</Link></div>;
-}
-
 export function RequireWorkspace({ roles, children }: { roles: string[]; children: ReactNode }) {
   const { user, isLoading, error } = useAuth();
   const location = useLocation();
@@ -68,7 +58,7 @@ function ResourceQueue({ adminView }: { adminView: boolean }) {
   }
   const canDecide = hasRole(user, 'SUPER_ADMIN') || hasRole(user, 'MODERATOR');
   const resources = resourcesQuery.data?.data ?? [];
-  return <div className="site-shell"><PublicHeader /><main className="admin-page"><WorkspaceNav active={adminView ? 'resources' : 'queue'} />
+  return <div className="site-shell"><PublicHeader /><main className="admin-page">
     <div className="admin-title"><div><h1>{adminView ? 'Resource review' : 'Moderation queue'}</h1><p>Review submitted materials before they become public. Decisions are recorded with your account.</p></div>
       <div className="admin-title-tools">{adminView && <label>Submission status <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="PENDING">Pending review</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="REMOVED">Removed</option></select></label>}<button className="admin-refresh-button" type="button" onClick={() => void resourcesQuery.refetch()} disabled={resourcesQuery.isFetching}>{resourcesQuery.isFetching ? 'Checking…' : 'Refresh'}</button></div>
     </div>
@@ -128,7 +118,7 @@ function AdminUsersContent() {
       await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not revoke this role.'); }
   }
-  return <div className="site-shell"><PublicHeader /><main className="admin-page"><WorkspaceNav active="users" />
+  return <div className="site-shell"><PublicHeader /><main className="admin-page">
     <div className="admin-title"><div><h1>Users and roles</h1><p>Assign moderator access to an active, email-verified account and choose the university they will review.</p></div></div>
     {message && <p className="admin-feedback" role="status">{message}</p>}
     <form className="admin-search-form" onSubmit={searchUsers}><label>Find a user<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email" /></label><button className="button button-purple" type="submit">Search</button></form>

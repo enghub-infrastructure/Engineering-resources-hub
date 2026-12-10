@@ -17,6 +17,13 @@ export function PublicHeader() {
   const isSuperAdmin = user?.roleAssignments.some((assignment) => assignment.role === 'SUPER_ADMIN') ?? false;
   const isUniversityAdmin = user?.roleAssignments.some((assignment) => assignment.role === 'UNIVERSITY_ADMIN') ?? false;
   const isModerator = user?.roleAssignments.some((assignment) => assignment.role === 'MODERATOR') ?? false;
+  const academicAccessQuery = useQuery({
+    queryKey: ['academic-management-access', user?.id],
+    enabled: Boolean(user && !isSuperAdmin),
+    staleTime: 60_000,
+    queryFn: async () => (await apiRequest<unknown[]>('/academics/manage/structure')).data.length > 0,
+  });
+  const canManageAcademics = isSuperAdmin || academicAccessQuery.data === true;
   const canReviewResources = isSuperAdmin || isModerator;
   useEffect(() => {
     if (!user) { setModeratorGrantNotice(null); return; }
@@ -71,6 +78,7 @@ export function PublicHeader() {
             {(isSuperAdmin || isUniversityAdmin) && <Link className="review-nav-link" to="/app/admin/resources" onClick={closeMenu}>Resource review</Link>}
             {(isModerator || isSuperAdmin) && <Link to="/app/governance/resources" onClick={closeMenu}>Resource governance</Link>}
             {isSuperAdmin && <Link to="/app/admin/users" onClick={closeMenu}>Users & roles</Link>}
+            {canManageAcademics && <Link to="/app/admin/academics" onClick={closeMenu}>Academic catalogue</Link>}
             {(isModerator || isSuperAdmin) && <Link className="review-nav-link" to="/app/moderation/queue" onClick={closeMenu}>Review queue</Link>}
             {user ? <Link to="/account" onClick={closeMenu}>My account</Link> : <Link to="/login" onClick={closeMenu}>Log in</Link>}
             <Link className="button button-small button-purple" to={user ? '/account' : '/register'} onClick={closeMenu}>{user ? 'Contribute' : 'Sign up'}</Link>

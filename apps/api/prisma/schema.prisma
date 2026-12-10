@@ -56,6 +56,11 @@ enum DeletionRequestStatus {
   CANCELLED
 }
 
+enum AcademicDeletionTargetType {
+  COURSE
+  COURSE_OFFERING
+}
+
 enum DeletionReasonCategory {
   DUPLICATE
   INCORRECT_CLASSIFICATION
@@ -124,51 +129,57 @@ enum LearningGoal {
 }
 
 model University {
-  id          String            @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String            @unique
-  countryCode String            @default("NG") @db.Char(2)
-  status      RecordStatus      @default(ACTIVE)
-  faculties   Faculty[]
-  sessions    AcademicSession[]
-  roleAssignments RoleAssignment[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileUniversity")
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id                String            @id @default(uuid()) @db.Uuid
+  name              String
+  slug              String            @unique
+  countryCode       String            @default("NG") @db.Char(2)
+  status            RecordStatus      @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?           @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
+  faculties         Faculty[]
+  sessions          AcademicSession[]
+  roleAssignments   RoleAssignment[]
+  academicProfiles  AcademicProfile[] @relation("AcademicProfileUniversity")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model User {
-  id                 String                @id @default(uuid()) @db.Uuid
-  email              String                @unique
-  displayName        String
-  passwordHash       String
-  status             UserStatus            @default(ACTIVE)
-  emailVerifiedAt    DateTime?
-  roleAssignments    RoleAssignment[]      @relation("RoleSubject")
-  grantsMade         RoleAssignment[]      @relation("RoleGrantor")
-  sessions           AuthSession[]
-  emailVerificationTokens EmailVerificationToken[]
-  passwordResetTokens PasswordResetToken[]
-  academicProfile    AcademicProfile?
-  profile            UserProfile?
-  preferences        UserPreferences?
-  resources          Resource[]            @relation("ResourceUploader")
-  moderationActions  ModerationAction[]
-  governanceInboxState GovernanceInboxState?
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
+  id                             String                        @id @default(uuid()) @db.Uuid
+  email                          String                        @unique
+  displayName                    String
+  passwordHash                   String
+  status                         UserStatus                    @default(ACTIVE)
+  emailVerifiedAt                DateTime?
+  roleAssignments                RoleAssignment[]              @relation("RoleSubject")
+  grantsMade                     RoleAssignment[]              @relation("RoleGrantor")
+  academicModeratorScopes        AcademicModeratorAssignment[] @relation("AcademicModeratorSubject")
+  academicModeratorScopesGranted AcademicModeratorAssignment[] @relation("AcademicModeratorGrantor")
+  sessions                       AuthSession[]
+  emailVerificationTokens        EmailVerificationToken[]
+  passwordResetTokens            PasswordResetToken[]
+  academicProfile                AcademicProfile?
+  profile                        UserProfile?
+  preferences                    UserPreferences?
+  resources                      Resource[]                    @relation("ResourceUploader")
+  moderationActions              ModerationAction[]
+  governanceInboxState           GovernanceInboxState?
+  createdAt                      DateTime                      @default(now())
+  updatedAt                      DateTime                      @updatedAt
 
   @@index([status, createdAt])
 }
 
 model EmailVerificationToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash  String    @unique
-  expiresAt  DateTime
-  usedAt     DateTime?
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId, expiresAt])
   @@index([expiresAt, usedAt])
@@ -196,102 +207,147 @@ model AuthRateLimitBucket {
 }
 
 model RoleAssignment {
-  id            String      @id @default(uuid()) @db.Uuid
-  userId        String      @db.Uuid
-  user          User        @relation("RoleSubject", fields: [userId], references: [id], onDelete: Cascade)
-  role          UserRole
-  universityId  String?     @db.Uuid
-  university    University? @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  scopeKey      String
-  grantedById   String?     @db.Uuid
-  grantedBy     User?       @relation("RoleGrantor", fields: [grantedById], references: [id], onDelete: SetNull)
-  createdAt     DateTime    @default(now())
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  user         User        @relation("RoleSubject", fields: [userId], references: [id], onDelete: Cascade)
+  role         UserRole
+  universityId String?     @db.Uuid
+  university   University? @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  scopeKey     String
+  grantedById  String?     @db.Uuid
+  grantedBy    User?       @relation("RoleGrantor", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
 
   @@unique([userId, role, scopeKey])
   @@index([role, universityId])
   @@index([grantedById])
 }
 
+model AcademicModeratorAssignment {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  user         User        @relation("AcademicModeratorSubject", fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String?     @db.Uuid
+  department   Department? @relation("DepartmentAcademicModerators", fields: [departmentId], references: [id], onDelete: Restrict)
+  programmeId  String?     @db.Uuid
+  programme    Programme?  @relation("ProgrammeAcademicModerators", fields: [programmeId], references: [id], onDelete: Restrict)
+  grantedById  String?     @db.Uuid
+  grantedBy    User?       @relation("AcademicModeratorGrantor", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  @@unique([userId, departmentId])
+  @@unique([userId, programmeId])
+  @@index([userId])
+  @@index([departmentId])
+  @@index([programmeId])
+  @@index([grantedById])
+}
+
 model AuthSession {
-  id             String    @id @default(uuid()) @db.Uuid
-  userId         String    @db.Uuid
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash      String    @unique
-  csrfTokenHash  String
-  expiresAt      DateTime
-  revokedAt      DateTime?
-  createdAt      DateTime  @default(now())
-  lastSeenAt     DateTime  @default(now())
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique
+  csrfTokenHash String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
 
   @@index([userId, expiresAt])
   @@index([expiresAt, revokedAt])
 }
 
 model Faculty {
-  id           String       @id @default(uuid()) @db.Uuid
-  universityId String       @db.Uuid
-  university   University   @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  name         String
-  slug         String
-  departments  Department[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileFaculty")
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id                String            @id @default(uuid()) @db.Uuid
+  universityId      String            @db.Uuid
+  university        University        @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  name              String
+  slug              String
+  status            RecordStatus      @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?           @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
+  departments       Department[]
+  academicProfiles  AcademicProfile[] @relation("AcademicProfileFaculty")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@unique([universityId, slug])
   @@index([universityId])
+  @@index([status, trashedAt])
 }
 
 model Department {
-  id         String      @id @default(uuid()) @db.Uuid
-  facultyId  String      @db.Uuid
-  faculty    Faculty     @relation(fields: [facultyId], references: [id], onDelete: Restrict)
-  name       String
-  slug       String
-  programmes Programme[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileDepartment")
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id                           String                        @id @default(uuid()) @db.Uuid
+  facultyId                    String                        @db.Uuid
+  faculty                      Faculty                       @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  name                         String
+  slug                         String
+  status                       RecordStatus                  @default(ACTIVE)
+  trashedAt                    DateTime?
+  trashedById                  String?                       @db.Uuid
+  trashReason                  String?
+  statusBeforeTrash            RecordStatus?
+  programmes                   Programme[]
+  academicModeratorAssignments AcademicModeratorAssignment[] @relation("DepartmentAcademicModerators")
+  academicProfiles             AcademicProfile[]             @relation("AcademicProfileDepartment")
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
 
   @@unique([facultyId, slug])
   @@index([facultyId])
+  @@index([status, trashedAt])
 }
 
 model Programme {
-  id            String             @id @default(uuid()) @db.Uuid
-  departmentId  String             @db.Uuid
-  department    Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  name          String
-  slug          String
-  award         String?
-  durationYears Int?
-  status        RecordStatus       @default(ACTIVE)
-  levels        ProgrammeLevel[]
-  sessions      ProgrammeSession[]
-  courses       Course[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileProgramme")
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id                           String                        @id @default(uuid()) @db.Uuid
+  departmentId                 String                        @db.Uuid
+  department                   Department                    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  name                         String
+  slug                         String
+  award                        String?
+  durationYears                Int?
+  status                       RecordStatus                  @default(ACTIVE)
+  trashedAt                    DateTime?
+  trashedById                  String?                       @db.Uuid
+  trashReason                  String?
+  statusBeforeTrash            RecordStatus?
+  levels                       ProgrammeLevel[]
+  sessions                     ProgrammeSession[]
+  courses                      Course[]
+  academicProfiles             AcademicProfile[]             @relation("AcademicProfileProgramme")
+  academicModeratorAssignments AcademicModeratorAssignment[] @relation("ProgrammeAcademicModerators")
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
 
   @@unique([departmentId, slug])
   @@index([departmentId])
+  @@index([status, trashedAt])
 }
 
 model AcademicSession {
-  id             String             @id @default(uuid()) @db.Uuid
-  universityId   String             @db.Uuid
-  university     University         @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  label          String
-  startDate      DateTime?          @db.Date
-  endDate        DateTime?          @db.Date
-  programmes     ProgrammeSession[]
-  courseOffering CourseOffering[]
-  resources      Resource[]
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  id                String             @id @default(uuid()) @db.Uuid
+  universityId      String             @db.Uuid
+  university        University         @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  label             String
+  startDate         DateTime?          @db.Date
+  endDate           DateTime?          @db.Date
+  status            RecordStatus       @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?            @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
+  programmes        ProgrammeSession[]
+  courseOffering    CourseOffering[]
+  resources         Resource[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([universityId, label])
   @@index([universityId])
+  @@index([status, trashedAt])
 }
 
 model ProgrammeSession {
@@ -299,43 +355,61 @@ model ProgrammeSession {
   programme         Programme       @relation(fields: [programmeId], references: [id], onDelete: Restrict)
   academicSessionId String          @db.Uuid
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  status            RecordStatus    @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?         @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
   createdAt         DateTime        @default(now())
 
   @@id([programmeId, academicSessionId])
   @@index([academicSessionId])
+  @@index([status, trashedAt])
 }
 
 model ProgrammeLevel {
-  id          String     @id @default(uuid()) @db.Uuid
-  programmeId String     @db.Uuid
-  programme   Programme  @relation(fields: [programmeId], references: [id], onDelete: Restrict)
-  code        String
-  label       String?
-  ordinal     Int
-  semesters   Semester[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileLevel")
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id                String            @id @default(uuid()) @db.Uuid
+  programmeId       String            @db.Uuid
+  programme         Programme         @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  code              String
+  label             String?
+  ordinal           Int
+  status            RecordStatus      @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?           @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
+  semesters         Semester[]
+  academicProfiles  AcademicProfile[] @relation("AcademicProfileLevel")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@unique([programmeId, code])
   @@unique([programmeId, ordinal])
+  @@index([status, trashedAt])
 }
 
 model Semester {
-  id               String           @id @default(uuid()) @db.Uuid
-  programmeLevelId String           @db.Uuid
-  programmeLevel   ProgrammeLevel   @relation(fields: [programmeLevelId], references: [id], onDelete: Restrict)
-  code             String
-  label            String
-  ordinal          Int
-  offerings        CourseOffering[]
-  academicProfiles AcademicProfile[] @relation("AcademicProfileSemester")
-  resources        Resource[]
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  id                String            @id @default(uuid()) @db.Uuid
+  programmeLevelId  String            @db.Uuid
+  programmeLevel    ProgrammeLevel    @relation(fields: [programmeLevelId], references: [id], onDelete: Restrict)
+  code              String
+  label             String
+  ordinal           Int
+  status            RecordStatus      @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?           @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
+  offerings         CourseOffering[]
+  academicProfiles  AcademicProfile[] @relation("AcademicProfileSemester")
+  resources         Resource[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@unique([programmeLevelId, code])
   @@unique([programmeLevelId, ordinal])
+  @@index([status, trashedAt])
 }
 
 model AcademicProfile {
@@ -363,47 +437,52 @@ model AcademicProfile {
 }
 
 model UserProfile {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @unique @db.Uuid
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username   String?  @unique
-  avatarUrl  String?
-  bio        String?
-  githubUrl  String?
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username    String?  @unique
+  avatarUrl   String?
+  bio         String?
+  githubUrl   String?
   linkedInUrl String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model UserPreferences {
-  id                 String                 @id @default(uuid()) @db.Uuid
-  userId             String                 @unique @db.Uuid
-  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resourceKinds      PreferredResourceKind[] @default([])
-  learningInterests  LearningInterest[]      @default([])
-  learningGoals      LearningGoal[]           @default([])
-  createdAt          DateTime                @default(now())
-  updatedAt          DateTime                @updatedAt
+  id                String                  @id @default(uuid()) @db.Uuid
+  userId            String                  @unique @db.Uuid
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceKinds     PreferredResourceKind[] @default([])
+  learningInterests LearningInterest[]      @default([])
+  learningGoals     LearningGoal[]          @default([])
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 }
 
 model Course {
-  id          String           @id @default(uuid()) @db.Uuid
-  programmeId String           @db.Uuid
-  programme   Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
-  code        String
-  title       String
-  description String?
-  creditUnits Int?
-  isGeneralEngineering Boolean @default(false)
-  status      RecordStatus     @default(ACTIVE)
-  offerings   CourseOffering[]
-  resources   Resource[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id                   String           @id @default(uuid()) @db.Uuid
+  programmeId          String           @db.Uuid
+  programme            Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  code                 String
+  title                String
+  description          String?
+  creditUnits          Int?
+  isGeneralEngineering Boolean          @default(false)
+  status               RecordStatus     @default(ACTIVE)
+  trashedAt            DateTime?
+  trashedById          String?          @db.Uuid
+  trashReason          String?
+  statusBeforeTrash    RecordStatus?
+  offerings            CourseOffering[]
+  resources            Resource[]
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
 
   @@unique([programmeId, code])
   @@index([programmeId])
   @@index([title])
+  @@index([status, trashedAt])
 }
 
 model CourseOffering {
@@ -413,46 +492,51 @@ model CourseOffering {
   semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   academicSessionId String          @db.Uuid
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  status            RecordStatus    @default(ACTIVE)
+  trashedAt         DateTime?
+  trashedById       String?         @db.Uuid
+  trashReason       String?
+  statusBeforeTrash RecordStatus?
   createdAt         DateTime        @default(now())
 
   @@id([courseId, semesterId, academicSessionId])
   @@index([semesterId, academicSessionId])
+  @@index([status, trashedAt])
 }
 
 model Resource {
-  id                String                 @id @default(uuid()) @db.Uuid
-  courseId          String                 @db.Uuid
-  course            Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  academicSessionId String?                @db.Uuid
-  academicSession   AcademicSession?       @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
-  semesterId        String?                @db.Uuid
-  semester          Semester?              @relation(fields: [semesterId], references: [id], onDelete: Restrict)
-  title             String
-  description       String?
-  type              ResourceType
-  status            ResourceApprovalStatus @default(PENDING)
-  sourceAttribution String?
-  tags              String[]               @default([])
-  trashedAt         DateTime?
-  trashExpiresAt    DateTime?
-  trashGeneration   String?                @db.Uuid
-  trashedById       String?                @db.Uuid
-  trashReason       String?
-  trashMethod       ResourceTrashMethod?
-  statusBeforeTrash ResourceApprovalStatus?
-  quarantinedAt     DateTime?
-  quarantinedById   String?                @db.Uuid
-  quarantineReason  String?
-  uploadedById      String?                @db.Uuid
-  uploader          User?                  @relation("ResourceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
-  file              ResourceFile?
-  moderationActions ModerationAction[]
-  deletionRequests  DeletionRequest[]
-  governanceEvents  ResourceGovernanceEvent[]
-  reports           ResourceReport[]
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
-
+  id                              String                    @id @default(uuid()) @db.Uuid
+  courseId                        String                    @db.Uuid
+  course                          Course                    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicSessionId               String?                   @db.Uuid
+  academicSession                 AcademicSession?          @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  semesterId                      String?                   @db.Uuid
+  semester                        Semester?                 @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  title                           String
+  description                     String?
+  type                            ResourceType
+  status                          ResourceApprovalStatus    @default(PENDING)
+  sourceAttribution               String?
+  tags                            String[]                  @default([])
+  trashedAt                       DateTime?
+  trashExpiresAt                  DateTime?
+  trashGeneration                 String?                   @db.Uuid
+  trashedById                     String?                   @db.Uuid
+  trashReason                     String?
+  trashMethod                     ResourceTrashMethod?
+  statusBeforeTrash               ResourceApprovalStatus?
+  quarantinedAt                   DateTime?
+  quarantinedById                 String?                   @db.Uuid
+  quarantineReason                String?
+  uploadedById                    String?                   @db.Uuid
+  uploader                        User?                     @relation("ResourceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  file                            ResourceFile?
+  moderationActions               ModerationAction[]
+  deletionRequests                DeletionRequest[]
+  governanceEvents                ResourceGovernanceEvent[]
+  reports                         ResourceReport[]
+  createdAt                       DateTime                  @default(now())
+  updatedAt                       DateTime                  @updatedAt
   @@index([courseId, status, createdAt])
   @@index([academicSessionId, semesterId])
   @@index([type, status])
@@ -461,16 +545,54 @@ model Resource {
   @@index([quarantinedAt])
 }
 
+model AcademicCatalogueEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  entityType       String
+  entityIdSnapshot String
+  actorId          String?  @db.Uuid
+  actorRole        String?
+  action           String
+  previousValue    Json?
+  newValue         Json?
+  reason           String?
+  createdAt        DateTime @default(now())
+
+  @@index([entityType, entityIdSnapshot, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model AcademicDeletionRequest {
+  id                              String                     @id @default(uuid()) @db.Uuid
+  targetType                      AcademicDeletionTargetType
+  targetCourseIdSnapshot          String                     @db.Uuid
+  targetSemesterIdSnapshot        String?                    @db.Uuid
+  targetAcademicSessionIdSnapshot String?                    @db.Uuid
+  requestedById                   String                     @db.Uuid
+  requestedByRole                 String
+  reason                          String
+  status                          DeletionRequestStatus      @default(PENDING)
+  decidedById                     String?                    @db.Uuid
+  decidedByRole                   String?
+  decidedAt                       DateTime?
+  decisionNote                    String?
+  createdAt                       DateTime                   @default(now())
+  updatedAt                       DateTime                   @updatedAt
+
+  @@index([status, createdAt])
+  @@index([targetType, targetCourseIdSnapshot])
+  @@index([requestedById, createdAt])
+}
+
 model ModerationAction {
-  id          String               @id @default(uuid()) @db.Uuid
-  resourceId  String?              @db.Uuid
-  resourceIdSnapshot String        @db.Uuid
-  resource    Resource?            @relation(fields: [resourceId], references: [id], onDelete: SetNull)
-  actorId     String               @db.Uuid
-  actor       User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  action      ModerationActionType
-  reason      String?
-  createdAt   DateTime             @default(now())
+  id                 String               @id @default(uuid()) @db.Uuid
+  resourceId         String?              @db.Uuid
+  resourceIdSnapshot String               @db.Uuid
+  resource           Resource?            @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  actorId            String               @db.Uuid
+  actor              User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action             ModerationActionType
+  reason             String?
+  createdAt          DateTime             @default(now())
 
   @@index([resourceId, createdAt])
   @@index([resourceIdSnapshot, createdAt])
@@ -503,66 +625,66 @@ model DeletionRequest {
 }
 
 model ResourceGovernanceEvent {
-  id                 String   @id @default(uuid()) @db.Uuid
-  resourceId         String?  @db.Uuid
-  resourceIdSnapshot String   @db.Uuid
+  id                 String    @id @default(uuid()) @db.Uuid
+  resourceId         String?   @db.Uuid
+  resourceIdSnapshot String    @db.Uuid
   resource           Resource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
-  actorId            String?  @db.Uuid
+  actorId            String?   @db.Uuid
   actorRole          String?
   action             String
   fieldName          String?
   previousValue      Json?
   newValue           Json?
   reason             String?
-  createdAt          DateTime @default(now())
+  createdAt          DateTime  @default(now())
 
   @@index([resourceIdSnapshot, createdAt])
   @@index([actorId, createdAt])
 }
 
 model ResourcePurgeJob {
-  id                 String        @id @default(uuid()) @db.Uuid
-  resourceIdSnapshot String        @db.Uuid
-  trashGenerationSnapshot String   @unique @db.Uuid
-  provider           String
-  storageKey         String
-  status             PurgeJobStatus @default(PENDING)
-  attempts           Int           @default(0)
-  lastError          String?
-  startedAt          DateTime?
-  completedAt        DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  id                      String         @id @default(uuid()) @db.Uuid
+  resourceIdSnapshot      String         @db.Uuid
+  trashGenerationSnapshot String         @unique @db.Uuid
+  provider                String
+  storageKey              String
+  status                  PurgeJobStatus @default(PENDING)
+  attempts                Int            @default(0)
+  lastError               String?
+  startedAt               DateTime?
+  completedAt             DateTime?
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
 
   @@index([status, createdAt])
   @@index([resourceIdSnapshot, status])
 }
 
 model GovernanceInboxState {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @unique @db.Uuid
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lastViewedAt  DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastViewedAt DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model ResourceReport {
-  id                 String                 @id @default(uuid()) @db.Uuid
-  resourceId         String?                @db.Uuid
-  resourceIdSnapshot String                 @db.Uuid
-  resource           Resource?              @relation(fields: [resourceId], references: [id], onDelete: SetNull)
-  universityIdSnapshot String               @db.Uuid
-  reporterId         String                 @db.Uuid
-  reporterRole       String
-  category           ResourceReportCategory
-  explanation        String
-  status             ResourceReportStatus   @default(OPEN)
-  reviewedById       String?                @db.Uuid
-  reviewedByRole     String?
-  reviewedAt         DateTime?
-  resolutionNote     String?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
+  id                   String                 @id @default(uuid()) @db.Uuid
+  resourceId           String?                @db.Uuid
+  resourceIdSnapshot   String                 @db.Uuid
+  resource             Resource?              @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  universityIdSnapshot String                 @db.Uuid
+  reporterId           String                 @db.Uuid
+  reporterRole         String
+  category             ResourceReportCategory
+  explanation          String
+  status               ResourceReportStatus   @default(OPEN)
+  reviewedById         String?                @db.Uuid
+  reviewedByRole       String?
+  reviewedAt           DateTime?
+  resolutionNote       String?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
 
   @@index([status, createdAt])
   @@index([resourceIdSnapshot, createdAt])

@@ -7,6 +7,7 @@ import { PublicHeader } from './PublicHeader';
 import { CourseDetailPage, ExplorePage, ResourceDetailPage, UniversitiesPage, UniversityDetailPage } from './DiscoveryPages';
 import { AdminResourcesPage, AdminUsersPage, ModerationQueuePage, RequireWorkspace } from './AdminPages';
 import { ResourceGovernancePage } from './GovernancePages';
+import { AcademicManagementPage } from './AcademicManagementPage';
 import { useAuth } from './auth';
 import { apiRequest } from './api';
 
@@ -292,6 +293,7 @@ function App() {
       <Route path="/resources/:resourceId" element={<ResourceDetailPage />} />
       <Route path="/app/admin/resources" element={<AdminResourcesPage />} />
       <Route path="/app/admin/users" element={<AdminUsersPage />} />
+      <Route path="/app/admin/academics" element={<AcademicManagementPage />} />
       <Route path="/app/moderation/queue" element={<ModerationQueuePage />} />
       <Route path="/app/governance/resources" element={<RequireWorkspace roles={['SUPER_ADMIN', 'MODERATOR']}><ResourceGovernancePage /></RequireWorkspace>} />
       <Route path="/app/resources/new" element={<ProtectedResourceSubmissionPage />} />
