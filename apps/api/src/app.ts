@@ -18,6 +18,7 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   const app = express();
   const databaseHealthCheck = dependencies.databaseHealthCheck ?? checkDatabaseConnection;
 
+  app.set('trust proxy', process.env.VERCEL === '1' ? 1 : false);
   app.disable('x-powered-by');
   app.use((request, response, next) => {
     request.requestId = randomUUID();

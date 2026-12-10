@@ -12,14 +12,20 @@ import { userPreferencesInputSchema, userProfileInputSchema } from './onboarding
 import { getUserPreferencesController, getUserProfileController, saveUserPreferencesController, saveUserProfileController } from './onboarding.controller.js';
 import { adminUsersQuerySchema } from './admin.schemas.js';
 import { listUsers } from './admin.service.js';
+import { PrismaRateLimitStore } from '../../infrastructure/PrismaRateLimitStore.js';
 
 export const authRouter = Router();
+
+function rateLimitStore(prefix: string) {
+  return process.env.NODE_ENV === 'test' ? undefined : new PrismaRateLimitStore(prefix);
+}
 
 const credentialLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  store: rateLimitStore('auth-credentials'),
   handler: (_request, response) => response.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many authentication attempts. Try again later.' } }),
 });
 
@@ -28,6 +34,7 @@ const verificationLimiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  store: rateLimitStore('auth-verification'),
   handler: (_request, response) => response.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many verification requests. Try again later.' } }),
 });
 
@@ -36,6 +43,7 @@ const passwordResetLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  store: rateLimitStore('auth-password-reset'),
   handler: (_request, response) => response.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many password reset requests. Try again later.' } }),
 });
 

@@ -7,6 +7,7 @@ import { clearSessionCookies, csrfCookieValue, makeSessionCookies } from './auth
 import { forgotPasswordSchema, loginSchema, registerSchema, resendVerificationSchema, resetPasswordSchema, verifyEmailSchema } from './auth.schemas.js';
 import { resendEmailVerification, sendEmailVerification, verifyEmailAddress } from './email-verification.service.js';
 import { requestPasswordReset, resetPassword } from './password-reset.service.js';
+import { waitUntil } from '@vercel/functions';
 
 function validationError(issues: Array<{ path: PropertyKey[]; message: string[] | string }>) {
   return new ApiError(400, 'VALIDATION_ERROR', 'Request data is invalid.', issues.map((issue) => ({ path: issue.path.join('.'), message: String(issue.message) })));
@@ -63,7 +64,11 @@ export const forgotPasswordController: RequestHandler = async (request, response
     if (!parsed.success) throw validationError(parsed.error.issues);
     const deliverEmail = await requestPasswordReset(parsed.data.email);
     response.json({ data: { message: 'If an active, verified account matches that address, password reset instructions will be sent shortly.' } });
-    if (deliverEmail) void deliverEmail();
+    if (deliverEmail) {
+      const delivery = deliverEmail();
+      if (process.env.VERCEL === '1') waitUntil(delivery);
+      else void delivery;
+    }
   } catch (error) { next(error); }
 };
 

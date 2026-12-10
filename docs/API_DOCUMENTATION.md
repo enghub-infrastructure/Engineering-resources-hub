@@ -49,7 +49,7 @@ The profile username is required, normalized to lowercase, must be 3–30 charac
 
 New accounts receive the Student role after signup and must verify their email before signing in. Students, Contributors, and Super Administrators may submit resources; submissions remain private and pending until moderated. A University Administrator can grant Moderator or Contributor roles inside their own university. Only a Super Administrator can grant University Administrator or Super Administrator roles. Privileged role grants require the target account to have a verified email. Super Administrators manage users and roles through the user administration API and web workspace. Guest is anonymous public access, not an account role. The first Super Administrator is created from the repository root with `npm run auth:bootstrap-admin`, with `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, and `BOOTSTRAP_ADMIN_PASSWORD` set only in that command's process environment. Never commit or add bootstrap credentials to `.env.example`.
 
-Password recovery is available to active, email-verified accounts. Reset tokens are stored as hashes, expire after 30 minutes, and can be used once. Successful reset revokes all existing sessions. Forgot-password responses are generic whether or not an eligible account exists; both recovery endpoints are rate limited.
+Password recovery is available to active, email-verified accounts. Reset tokens are stored as hashes, expire after 30 minutes, and can be used once. Successful reset revokes all existing sessions. Forgot-password responses are generic whether or not an eligible account exists; authentication and recovery rate limits are stored in PostgreSQL so limits are shared across API instances.
 
 ## Academic endpoints
 
