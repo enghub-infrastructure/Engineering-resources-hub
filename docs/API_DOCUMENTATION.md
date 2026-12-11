@@ -59,7 +59,7 @@ Password recovery is available to active, email-verified accounts. Reset tokens 
 | `GET` | `/api/v1/universities/:slug` | Get a university with faculties and departments |
 | `GET` | `/api/v1/universities/:universitySlug/faculties` | List faculties in an active university |
 | `GET` | `/api/v1/universities/:universitySlug/faculties/:facultySlug/departments` | List departments in a faculty |
-| `GET` | `/api/v1/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug` | Get department programmes, levels, semesters, courses and university-wide GET courses |
+| `GET` | `/api/v1/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug` | Get department programmes, levels, semesters, courses and faculty-wide GET courses |
 | `GET` | `/api/v1/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug/programmes` | List active programmes and levels in a department |
 | `GET` | `/api/v1/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug/programmes/:programmeSlug` | Get a programme with levels, semesters and active courses |
 | `GET` | `/api/v1/courses` | Search active courses with academic filters and pagination |

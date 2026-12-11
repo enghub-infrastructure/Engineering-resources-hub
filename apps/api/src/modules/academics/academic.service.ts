@@ -1,4 +1,5 @@
 import { prisma } from '../../infrastructure/database.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 
 export async function listUniversities() {
   return prisma.university.findMany({
@@ -59,7 +60,7 @@ export async function findProgrammeInDepartment(universitySlug: string, facultyS
 
 type CourseFilters = { university?: string; faculty?: string; department?: string; q?: string; level?: string; session?: string; semester?: string; page: number; pageSize: number };
 
-function courseWhere(filters: CourseFilters) {
+function courseWhere(filters: CourseFilters): Prisma.CourseWhereInput {
   const offeringFilters = [
     { status: 'ACTIVE' as const, trashedAt: null, semester: { status: 'ACTIVE' as const, trashedAt: null, programmeLevel: { status: 'ACTIVE' as const, trashedAt: null } }, academicSession: { status: 'ACTIVE' as const, trashedAt: null } },
     filters.level ? { semester: { programmeLevel: { code: filters.level } } } : undefined,
@@ -74,7 +75,10 @@ function courseWhere(filters: CourseFilters) {
     } },
     ...(filters.department ? { OR: [
       { programme: { department: { slug: filters.department } } },
-      { isGeneralEngineering: true },
+      {
+        isGeneralEngineering: true,
+        programme: { department: { faculty: { departments: { some: { slug: filters.department, status: 'ACTIVE', trashedAt: null } } } } },
+      },
     ] } : {}),
     ...(filters.q ? { AND: [{ OR: [
       { code: { contains: filters.q, mode: 'insensitive' as const } },
@@ -150,7 +154,7 @@ export async function findDepartmentInUniversity(
       id: true,
       name: true,
       slug: true,
-      faculty: { select: { name: true, slug: true } },
+      faculty: { select: { id: true, name: true, slug: true } },
       programmes: {
         where: { status: 'ACTIVE', trashedAt: null },
         orderBy: { name: 'asc' },
@@ -208,7 +212,7 @@ export async function findDepartmentInUniversity(
       status: 'ACTIVE',
       trashedAt: null,
       isGeneralEngineering: true,
-      programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } },
+      programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { id: department.faculty.id, status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } },
       id: { notIn: department.programmes.flatMap((programme) => programme.courses.map((course) => course.id)) },
     },
     orderBy: [{ code: 'asc' }, { title: 'asc' }],

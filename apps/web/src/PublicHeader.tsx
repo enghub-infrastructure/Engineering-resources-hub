@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { apiMutation, apiRequest } from './api';
 
@@ -9,6 +9,7 @@ interface GovernanceInbox { unreadCount: number; unreadCounts: { resources: numb
 const notificationType = (kind: NotificationItem['kind']) => kind === 'RESOURCE_REVIEW' ? 'Resource review' : kind === 'DELETION_REQUEST' ? 'Deletion request' : 'Reported resource';
 
 export function PublicHeader() {
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [moderatorGrantNotice, setModeratorGrantNotice] = useState<{ id: string; universityId: string | null } | null>(null);
@@ -63,7 +64,7 @@ export function PublicHeader() {
   return (
     <>
       {moderatorGrantNotice && <aside className="moderator-grant-celebration" role="status" aria-live="polite"><span className="moderator-grant-confetti" aria-hidden="true">✦</span><span className="moderator-grant-emoji" aria-hidden="true">🎉</span><div><strong>You have been granted Moderator Access</strong><span>You can now help review resources{moderatorGrantNotice.universityId ? ' for your assigned university' : ''}.</span></div><button type="button" onClick={dismissModeratorGrantNotice} aria-label="Dismiss Moderator Access notification">×</button></aside>}
-      <header className="site-header">
+      <header className={`site-header${isSuperAdmin && location.pathname.startsWith('/app/admin/') ? ' site-header-admin' : ''}`}>
         <div className="header-inner">
           <Link className="brand" to="/" aria-label="Engineering Resources Hub home">
             <img className="brand-logo" src="/engineering-resources-hub-logo.png" alt="Engineering Resources Hub" width="1200" height="380" />
