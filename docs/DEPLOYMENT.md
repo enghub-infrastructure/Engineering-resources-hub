@@ -4,7 +4,7 @@ The web app can deploy to Vercel as a static React site. The API remains a separ
 
 ## Production topology
 
-- Publish the web build from `apps/web/dist` on Vercel. The root `vercel.json` builds the shared package and web workspace and serves React Router paths through the SPA entry point.
+- Publish the web build from `apps/web/dist` on Vercel. Configure the Vercel project's Root Directory as `apps/web`; `vercel.json` uses that directory's `npm run build` script, publishes `dist`, and serves React Router paths through the SPA entry point.
 - Run the API as a persistent Node service from the monorepo root with `npm run start:api`.
 - Set Vercel's `VITE_API_ORIGIN` build environment variable to the API's HTTPS origin (for example `https://api.example.com`). The frontend sends `/api/v1` requests directly to that origin, including credentials; Vite's proxy only serves local development.
 - Assign the Vercel project a custom website domain and keep the API hostname under the same registrable domain, such as `enghub.example.com` and `api.example.com`. The session cookies use `SameSite=Lax`; unrelated site domains can prevent browser cookies from accompanying API requests.
@@ -19,7 +19,7 @@ npm ci
 npm run build:production
 ```
 
-Configure the Vercel project with the repository root as its Root Directory, `npm run build:web:production` as its Build Command, and `apps/web/dist` as its Output Directory. Set `VITE_API_ORIGIN` in Vercel for Production and Preview environments as appropriate; Vite embeds this value at build time. Configure the API service start command as:
+Configure the Vercel project with `apps/web` as its Root Directory, `npm run build` as its Build Command, and `dist` as its Output Directory. Set `VITE_API_ORIGIN` in Vercel for Production and Preview environments as appropriate; Vite embeds this value at build time. Configure the API service start command as:
 
 ```sh
 npm run start:api
