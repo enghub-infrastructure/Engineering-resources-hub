@@ -4,7 +4,7 @@ The API is an Express 5 REST service. The app composition lives in `apps/api/src
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Startup validates `NODE_ENV`, `API_PORT`, `WEB_ORIGIN`, PostgreSQL `DATABASE_URL`, resource storage, and email settings with Zod. In production, configure `EMAIL_FROM` and exactly one provider: `BREVO_API_KEY` for Brevo's HTTPS transactional email API, or `EMAIL_SMTP_URL` for SMTP. In development without email settings, verification links are printed by the API for local testing. Invalid values stop startup with field names and messages; secret values are not printed. JSON request bodies are limited to 1 MB. CORS permits the configured web origin with credentials for session cookies.
+Copy `.env.example` to `.env`. Startup validates `NODE_ENV`, `API_PORT`, `WEB_ORIGIN`, PostgreSQL `DATABASE_URL`, resource storage, and email settings with Zod. In production, configure `EMAIL_FROM` and either `BREVO_API_KEY` for Brevo's HTTPS transactional email API or `EMAIL_SMTP_URL` for SMTP. If both providers are set during migration, the Brevo API is used. In development without email settings, verification links are printed by the API for local testing. Invalid values stop startup with field names and messages; secret values are not printed. JSON request bodies are limited to 1 MB. CORS permits the configured web origin with credentials for session cookies.
 
 ## Health endpoints
 

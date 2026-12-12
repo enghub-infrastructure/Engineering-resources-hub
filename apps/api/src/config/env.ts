@@ -55,11 +55,8 @@ const environmentSchema = z.object({
     }
   }
   const hasEmailProvider = Boolean(values.EMAIL_SMTP_URL || values.BREVO_API_KEY);
-  if (values.EMAIL_SMTP_URL && values.BREVO_API_KEY) {
-    context.addIssue({ code: 'custom', path: ['BREVO_API_KEY'], message: 'Configure either BREVO_API_KEY or EMAIL_SMTP_URL, not both.' });
-  }
   if (hasEmailProvider !== Boolean(values.EMAIL_FROM)) {
-    context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Configure EMAIL_FROM together with one email provider.' });
+    context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Configure EMAIL_FROM together with an email provider.' });
   }
   if (values.NODE_ENV === 'production' && (!hasEmailProvider || !values.EMAIL_FROM)) {
     context.addIssue({ code: 'custom', path: ['BREVO_API_KEY'], message: 'Configure BREVO_API_KEY or EMAIL_SMTP_URL, together with EMAIL_FROM, in production.' });
