@@ -28,6 +28,7 @@ const environmentSchema = z.object({
     try { return ['smtp:', 'smtps:'].includes(new URL(value).protocol); }
     catch { return false; }
   }, 'must use smtp: or smtps:').optional(),
+  BREVO_API_KEY: z.string().trim().min(1).optional(),
   EMAIL_FROM: z.string().trim().min(3).optional(),
 }).superRefine((values, context) => {
   if (values.NODE_ENV === 'production') {
@@ -53,11 +54,15 @@ const environmentSchema = z.object({
       if (!values[key]) context.addIssue({ code: 'custom', path: [key], message: 'is required when configuring R2 storage.' });
     }
   }
-  if (Boolean(values.EMAIL_SMTP_URL) !== Boolean(values.EMAIL_FROM)) {
-    context.addIssue({ code: 'custom', path: ['EMAIL_SMTP_URL'], message: 'EMAIL_SMTP_URL and EMAIL_FROM must be configured together.' });
+  const hasEmailProvider = Boolean(values.EMAIL_SMTP_URL || values.BREVO_API_KEY);
+  if (values.EMAIL_SMTP_URL && values.BREVO_API_KEY) {
+    context.addIssue({ code: 'custom', path: ['BREVO_API_KEY'], message: 'Configure either BREVO_API_KEY or EMAIL_SMTP_URL, not both.' });
   }
-  if (values.NODE_ENV === 'production' && (!values.EMAIL_SMTP_URL || !values.EMAIL_FROM)) {
-    context.addIssue({ code: 'custom', path: ['EMAIL_SMTP_URL'], message: 'SMTP email delivery must be configured in production.' });
+  if (hasEmailProvider !== Boolean(values.EMAIL_FROM)) {
+    context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Configure EMAIL_FROM together with one email provider.' });
+  }
+  if (values.NODE_ENV === 'production' && (!hasEmailProvider || !values.EMAIL_FROM)) {
+    context.addIssue({ code: 'custom', path: ['BREVO_API_KEY'], message: 'Configure BREVO_API_KEY or EMAIL_SMTP_URL, together with EMAIL_FROM, in production.' });
   }
 });
 
@@ -84,5 +89,6 @@ export const env = {
   resourceMaxFileSizeBytes: result.data.RESOURCE_MAX_FILE_SIZE_BYTES,
   resourcePurgeIntervalMs: result.data.RESOURCE_PURGE_INTERVAL_MS,
   emailSmtpUrl: result.data.EMAIL_SMTP_URL,
+  brevoApiKey: result.data.BREVO_API_KEY,
   emailFrom: result.data.EMAIL_FROM,
 } as const;

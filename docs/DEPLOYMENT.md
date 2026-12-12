@@ -47,8 +47,10 @@ Set these in the hosting provider's secret/configuration store, not in a committ
 - `API_PORT` (if required by the host)
 - `WEB_ORIGIN=https://<website-hostname>`
 - `DATABASE_URL=<managed-postgresql-connection-string>`
-- `EMAIL_SMTP_URL=<smtp-or-smtps-connection-url>`
+- Either `BREVO_API_KEY=<Brevo-API-key>` (HTTPS API; works on Render Free) or `EMAIL_SMTP_URL=<smtp-or-smtps-connection-url>` (SMTP; requires a host that permits the provider's SMTP port)
 - `EMAIL_FROM=<verified-sender-address>`
+
+Configure exactly one email provider. For Render Free, use `BREVO_API_KEY`; this API sends over HTTPS on port 443. The key is available in Brevo under **Settings → SMTP & API → API Keys**. Configure `EMAIL_FROM` as a sender approved in Brevo. For better inbox delivery, use an address on a domain you own and authenticate that domain in Brevo. SMTP remains available for hosting plans that permit the provider's SMTP port; do not change an SMTP URL to port 443.
 - `RESOURCE_STORAGE_PROVIDER=r2`
 - `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`
 - `RESOURCE_MAX_FILE_SIZE_BYTES` and `RESOURCE_PURGE_INTERVAL_MS` if changing their defaults
