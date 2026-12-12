@@ -48,6 +48,7 @@ export async function revokeRole(grantId: string, actor: AuthContext) {
   const isSuperAdmin = actor.user.roleAssignments.some((assignment) => assignment.role === 'SUPER_ADMIN');
   if (grant.role === 'SUPER_ADMIN') {
     if (!isSuperAdmin) throw new ApiError(403, 'FORBIDDEN', 'Only a Super Administrator can revoke a platform-wide administrator role.');
+    if (grant.userId === actor.user.id) throw new ApiError(403, 'CANNOT_REVOKE_OWN_SUPER_ADMIN', 'You cannot revoke your own Super Administrator access.');
     const activeSuperAdmins = await prisma.roleAssignment.count({ where: { role: 'SUPER_ADMIN', user: { status: 'ACTIVE' } } });
     if (activeSuperAdmins <= 1) throw new ApiError(409, 'LAST_SUPER_ADMIN', 'The last active Super Administrator cannot be removed.');
   } else if (!grant.universityId || (!isSuperAdmin && (!hasRoleInUniversity(actor, grant.universityId, 'UNIVERSITY_ADMIN') || !['MODERATOR', 'CONTRIBUTOR'].includes(grant.role)))) {
