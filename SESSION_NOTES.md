@@ -2,6 +2,13 @@
 
 Updated: 2026-11-25
 
+## Course sharing scopes and pulse animation (2026-12-12)
+
+- Replaced the GET-only sharing rule with a `CourseSharingScope` enum (`PROGRAMME`, `FACULTY`, `UNIVERSITY`) while retaining the GET display flag.
+- Classified GET, PHY, and ENT course records as faculty-wide and GST records as university-wide in the reviewed CSV and seed workflow. Added a migration to update existing records and index sharing scope.
+- Public department course results and the admin catalogue now include shared records without duplicating courses or resources. Shared admin entries are read-only and identify their source programme.
+- Adjusted the reviewer pulse ring animation to begin at the icon circumference and expand outward.
+
 ## QA recommendations follow-up (2026-11-27)
 
 - Fixed verification and resend requests for signed-in users by excluding these pre-auth routes from the global CSRF gate; the trusted-origin check remains active. Failed verification keeps the link context in the URL.

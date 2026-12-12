@@ -12,6 +12,7 @@ export const courseCreateSchema = z.object({
   description: z.string().trim().max(5000).nullable().optional(),
   creditUnits: z.number().int().min(0).max(30).nullable().optional(),
   isGeneralEngineering: z.boolean().default(false),
+  sharingScope: z.enum(['PROGRAMME', 'FACULTY', 'UNIVERSITY']).default('PROGRAMME'),
 });
 
 export const courseUpdateSchema = z.object({
@@ -20,6 +21,7 @@ export const courseUpdateSchema = z.object({
   description: z.string().trim().max(5000).nullable().optional(),
   creditUnits: z.number().int().min(0).max(30).nullable().optional(),
   isGeneralEngineering: z.boolean().optional(),
+  sharingScope: z.enum(['PROGRAMME', 'FACULTY', 'UNIVERSITY']).optional(),
   status: status.optional(),
 }).refine((value) => Object.keys(value).length > 0, 'At least one field is required.');
 

@@ -14,6 +14,7 @@ interface Department { id: string; name: string; slug: string; }
 interface Course {
   id: string; code: string; title: string; description?: string | null; creditUnits?: number | null;
   isGeneralEngineering?: boolean;
+  sharingScope?: 'PROGRAMME' | 'FACULTY' | 'UNIVERSITY';
   programme: { id: string; name: string; slug: string; department: { id: string; name: string; slug: string; faculty: { id: string; name: string; slug: string; university: { id: string; name: string; slug: string } } } };
   offerings: Array<{ academicSession: { label: string }; semester: { code: string; label: string; programmeLevel: { code: string; label: string | null } } }>;
 }
@@ -115,7 +116,7 @@ export function ExplorePage() {
 }
 
 function CourseCard({ course }: { course: Course }) {
-  return <article className="discovery-course-card"><p className="card-kicker">{course.code}{course.isGeneralEngineering ? ' · GENERAL ENGINEERING' : ''}</p><h3><Link to={`/courses/${course.id}`}>{course.title}</Link></h3><p>{course.programme.department.name} · {course.programme.department.faculty.university.name}</p>{course.creditUnits != null && <span>{course.creditUnits} credit units</span>}</article>;
+  return <article className="discovery-course-card"><p className="card-kicker">{course.code}{course.sharingScope === 'UNIVERSITY' ? ' · UNIVERSITY-WIDE' : course.sharingScope === 'FACULTY' ? course.isGeneralEngineering ? ' · GENERAL ENGINEERING' : ' · FACULTY-WIDE' : ''}</p><h3><Link to={`/courses/${course.id}`}>{course.title}</Link></h3><p>{course.programme.department.name} · {course.programme.department.faculty.university.name}</p>{course.creditUnits != null && <span>{course.creditUnits} credit units</span>}</article>;
 }
 
 function ResourceCard({ resource }: { resource: Resource }) {
@@ -137,7 +138,7 @@ export function CourseDetailPage() {
   return <div className="site-shell"><PublicHeader /><main className="discovery-page detail-page"><Link className="text-link" to="/explore">← Explore</Link>
     {courseQuery.isPending && <p className="discovery-state" role="status">Loading course…</p>}
     {courseQuery.isError && <div className="catalog-message catalog-error" role="alert">{courseQuery.error.message}</div>}
-    {course && <><p className="eyebrow">{course.programme.department.faculty.university.name} · {course.programme.department.name}{course.isGeneralEngineering ? ' · GENERAL ENGINEERING' : ''}</p><h1>{course.title}</h1><p className="detail-course-code">{course.code}{course.creditUnits != null ? ` · ${course.creditUnits} credit units` : ''}</p>{course.description && <p className="detail-description">{course.description}</p>}
+    {course && <><p className="eyebrow">{course.programme.department.faculty.university.name} · {course.programme.department.name}{course.sharingScope === 'UNIVERSITY' ? ' · UNIVERSITY-WIDE' : course.sharingScope === 'FACULTY' ? course.isGeneralEngineering ? ' · GENERAL ENGINEERING' : ' · FACULTY-WIDE' : ''}</p><h1>{course.title}</h1><p className="detail-course-code">{course.code}{course.creditUnits != null ? ` · ${course.creditUnits} credit units` : ''}</p>{course.description && <p className="detail-description">{course.description}</p>}
       <div className="detail-context"><span>{course.programme.name}</span>{course.offerings.map((offering) => <span key={`${offering.academicSession.label}-${offering.semester.code}-${offering.semester.programmeLevel.code}`}>{offering.semester.programmeLevel.label ?? `${offering.semester.programmeLevel.code} Level`} · {offering.semester.label} · {offering.academicSession.label}</span>)}</div>
       <section className="discovery-results"><div className="discovery-section-heading"><div><p className="eyebrow">COURSE MATERIALS</p><h2>Resources</h2></div><label className="detail-resource-filter">Filter by type <select value={resourceType} onChange={(event) => setResourceType(event.target.value)}><option value="">All types</option><option value="LECTURE_NOTE">Lecture notes</option><option value="TEXTBOOK">Textbooks</option><option value="PAST_QUESTION">Past questions</option><option value="SOLUTION">Solutions</option><option value="LAB_MANUAL">Lab manuals</option><option value="PROGRAMMING_EXERCISE">Programming exercises</option><option value="OTHER">Other</option></select></label></div>
         {resourcesQuery.isPending && <p className="discovery-state" role="status">Loading resources…</p>}{resourcesQuery.isError && <p className="catalog-message catalog-error" role="alert">{resourcesQuery.error.message}</p>}

@@ -11,6 +11,7 @@ interface CourseImportRow {
   semester: string;
   course_code: string;
   is_general_engineering: string;
+  sharing_scope: string;
   course_title: string;
   credit_units: string;
   source_pdf: string;
@@ -87,6 +88,7 @@ async function loadCourseImport(): Promise<CourseImportRow[]> {
       semester: row.semester ?? '',
       course_code: row.course_code ?? '',
       is_general_engineering: row.is_general_engineering ?? '',
+      sharing_scope: row.sharing_scope ?? '',
       course_title: row.course_title ?? '',
       credit_units: row.credit_units ?? '',
       source_pdf: row.source_pdf ?? '',
@@ -283,6 +285,9 @@ async function main() {
     if (!['true', 'false'].includes(row.is_general_engineering)) {
       throw new Error(`Invalid general engineering classification for ${row.course_code}.`);
     }
+    if (!['PROGRAMME', 'FACULTY', 'UNIVERSITY'].includes(row.sharing_scope)) {
+      throw new Error(`Invalid sharing scope for ${row.course_code}.`);
+    }
 
     const levelDefinition = levelBySession[row.academic_session as keyof typeof levelBySession];
     const semesterDefinition = semesterByName[row.semester as keyof typeof semesterByName];
@@ -302,13 +307,14 @@ async function main() {
 
     const course = await prisma.course.upsert({
       where: { programmeId_code: { programmeId: programme.id, code: row.course_code } },
-      update: { title: row.course_title, creditUnits, isGeneralEngineering: row.is_general_engineering === 'true' },
+      update: { title: row.course_title, creditUnits, isGeneralEngineering: row.is_general_engineering === 'true', sharingScope: row.sharing_scope as 'PROGRAMME' | 'FACULTY' | 'UNIVERSITY' },
       create: {
         programmeId: programme.id,
         code: row.course_code,
         title: row.course_title,
         creditUnits,
         isGeneralEngineering: row.is_general_engineering === 'true',
+        sharingScope: row.sharing_scope as 'PROGRAMME' | 'FACULTY' | 'UNIVERSITY',
       },
     });
 

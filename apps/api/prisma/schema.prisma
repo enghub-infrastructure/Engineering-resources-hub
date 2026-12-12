@@ -12,6 +12,12 @@ enum RecordStatus {
   INACTIVE
 }
 
+enum CourseSharingScope {
+  PROGRAMME
+  FACULTY
+  UNIVERSITY
+}
+
 enum ResourceType {
   LECTURE_NOTE
   TEXTBOOK
@@ -469,6 +475,7 @@ model Course {
   description          String?
   creditUnits          Int?
   isGeneralEngineering Boolean          @default(false)
+  sharingScope         CourseSharingScope @default(PROGRAMME)
   status               RecordStatus     @default(ACTIVE)
   trashedAt            DateTime?
   trashedById          String?          @db.Uuid

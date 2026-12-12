@@ -39,7 +39,7 @@ interface LandingResource { id: string; title: string; type: string; course: { i
 
 interface DepartmentDetails extends Department {
   faculty: { name: string; slug: string };
-  generalCourses: Array<{ id: string; code: string; title: string; creditUnits: number | null }>;
+  generalCourses: Array<{ id: string; code: string; title: string; creditUnits: number | null; sharingScope: 'PROGRAMME' | 'FACULTY' | 'UNIVERSITY' }>;
   programmes: Array<{
     id: string;
     name: string;
@@ -273,7 +273,7 @@ function DepartmentPage() {
                 {programme.levels.length > 0 && <div className="level-list"><h3>Programme structure</h3>{programme.levels.map((level) => <div className="level-row" key={level.id}><strong>{level.label ?? level.code} Level</strong><span>{level.semesters.length ? level.semesters.map((semester) => semester.label).join(' · ') : 'Semester details pending'}</span></div>)}</div>}
               </section>
             ))}
-            {department.generalCourses.length > 0 && <section className="programme-card general-courses-card"><div className="programme-heading"><div><p className="card-kicker">SHARED ACROSS DEPARTMENTS</p><h2>General Engineering courses</h2></div></div><p className="programme-empty">These GET courses and their resources are available to every department in this faculty.</p><div className="course-list">{department.generalCourses.map((course) => <article className="course-row" key={course.id}><div><Link className="course-detail-link" to={`/courses/${course.id}`}><strong>{course.code}</strong><span>{course.title}</span></Link></div>{course.creditUnits !== null && <small className="course-credits">{course.creditUnits} units</small>}</article>)}</div></section>}
+            {department.generalCourses.length > 0 && <section className="programme-card general-courses-card"><div className="programme-heading"><div><p className="card-kicker">SHARED COURSES</p><h2>Courses available to this department</h2></div></div><p className="programme-empty">Shared courses use one course record, so their resources stay together across the faculty or university.</p><div className="course-list">{department.generalCourses.map((course) => <article className="course-row" key={course.id}><div><Link className="course-detail-link" to={`/courses/${course.id}`}><strong>{course.code}</strong><span>{course.title}</span></Link><small className="course-context">{course.sharingScope === 'UNIVERSITY' ? 'University-wide' : 'Faculty-wide'}</small></div>{course.creditUnits !== null && <small className="course-credits">{course.creditUnits} units</small>}</article>)}</div></section>}
           </>}
         </div>
       </main>

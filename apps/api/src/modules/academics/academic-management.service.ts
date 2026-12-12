@@ -253,6 +253,7 @@ export async function updateProgrammeSession(programmeId: string, academicSessio
 
 export async function createManagedCourse(input: CourseCreate, actor: AuthContext) {
   await requireProgrammeScope(input.programmeId, actor);
+  if (input.sharingScope !== 'PROGRAMME' && !isSuperAdmin(actor)) throw forbidden('Only a Super Administrator can make a course visible across a faculty or university.');
   try {
     return await prisma.$transaction(async (tx) => {
       const course = await tx.course.create({ data: { ...input, description: input.description ?? null, creditUnits: input.creditUnits ?? null }, include: { programme: { select: { id: true, name: true, slug: true } } } });
@@ -267,6 +268,7 @@ export async function updateManagedCourse(courseId: string, input: CourseUpdate,
   if (!before) throw notFound('COURSE_NOT_FOUND');
   if (before.trashedAt) throw new ApiError(409, 'ACADEMIC_RECORD_IN_TRASH', 'Restore this course before editing it.');
   await requireProgrammeScope(before.programmeId, actor);
+  if (input.sharingScope && input.sharingScope !== 'PROGRAMME' && !isSuperAdmin(actor)) throw forbidden('Only a Super Administrator can make a course visible across a faculty or university.');
   try {
     return await prisma.$transaction(async (tx) => {
       const updated = await tx.course.update({ where: { id: courseId }, data: input });
@@ -425,7 +427,18 @@ export async function listManagedCourses(programmeId: string | undefined, includ
       programmeFilter = { programme: { OR: [...(programmeIds.length ? [{ id: { in: programmeIds } }] : []), ...(departmentIds.length ? [{ departmentId: { in: departmentIds } }] : [])] } };
     } else return [];
   } else if (programmeId) programmeFilter = { programmeId };
-  return prisma.course.findMany({ where: { ...base, ...programmeFilter }, orderBy: [{ code: 'asc' }], include: { programme: { include: { department: { include: { faculty: { include: { university: true } } } } } }, offerings: { where: includeInactive ? {} : { status: 'ACTIVE', trashedAt: null }, orderBy: [{ academicSessionId: 'desc' }, { semesterId: 'asc' }], include: { semester: { include: { programmeLevel: true } }, academicSession: true } }, _count: { select: { resources: true } } } });
+  if (programmeId) {
+    const targetProgramme = await prisma.programme.findUnique({ where: { id: programmeId }, select: { department: { select: { facultyId: true, faculty: { select: { universityId: true } } } } } });
+    if (targetProgramme) {
+      programmeFilter = { OR: [
+        { programmeId },
+        { sharingScope: 'FACULTY', programme: { department: { facultyId: targetProgramme.department.facultyId } } },
+        { sharingScope: 'UNIVERSITY', programme: { department: { faculty: { universityId: targetProgramme.department.faculty.universityId } } } },
+      ] };
+    }
+  }
+  const courses = await prisma.course.findMany({ where: { ...base, ...programmeFilter }, orderBy: [{ code: 'asc' }], include: { programme: { include: { department: { include: { faculty: { include: { university: true } } } } } }, offerings: { where: includeInactive ? {} : { status: 'ACTIVE', trashedAt: null }, orderBy: [{ academicSessionId: 'desc' }, { semesterId: 'asc' }], include: { semester: { include: { programmeLevel: true } }, academicSession: true } }, _count: { select: { resources: true } } } });
+  return courses.map((course) => ({ ...course, isSharedForSelectedProgramme: Boolean(programmeId && course.programmeId !== programmeId) }));
 }
 
 export async function listAcademicAudit(page: number, pageSize: number, entityType: string | undefined, actor: AuthContext) {

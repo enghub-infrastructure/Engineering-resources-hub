@@ -60,7 +60,21 @@ export async function findProgrammeInDepartment(universitySlug: string, facultyS
 
 type CourseFilters = { university?: string; faculty?: string; department?: string; q?: string; level?: string; session?: string; semester?: string; page: number; pageSize: number };
 
-function courseWhere(filters: CourseFilters): Prisma.CourseWhereInput {
+async function courseWhere(filters: CourseFilters): Promise<Prisma.CourseWhereInput> {
+  const targetDepartment = filters.department ? await prisma.department.findFirst({
+    where: {
+      slug: filters.department,
+      status: 'ACTIVE',
+      trashedAt: null,
+      faculty: {
+        status: 'ACTIVE',
+        trashedAt: null,
+        ...(filters.faculty ? { slug: filters.faculty } : {}),
+        university: { status: 'ACTIVE', trashedAt: null, ...(filters.university ? { slug: filters.university } : {}) },
+      },
+    },
+    select: { id: true, facultyId: true, faculty: { select: { universityId: true } } },
+  }) : null;
   const offeringFilters = [
     { status: 'ACTIVE' as const, trashedAt: null, semester: { status: 'ACTIVE' as const, trashedAt: null, programmeLevel: { status: 'ACTIVE' as const, trashedAt: null } }, academicSession: { status: 'ACTIVE' as const, trashedAt: null } },
     filters.level ? { semester: { programmeLevel: { code: filters.level } } } : undefined,
@@ -71,14 +85,14 @@ function courseWhere(filters: CourseFilters): Prisma.CourseWhereInput {
     status: 'ACTIVE' as const,
     trashedAt: null,
     programme: { status: 'ACTIVE' as const, trashedAt: null, department: { status: 'ACTIVE' as const, trashedAt: null,
-      faculty: { status: 'ACTIVE' as const, trashedAt: null, ...(filters.faculty ? { slug: filters.faculty } : {}), university: filters.university ? { slug: filters.university, status: 'ACTIVE' as const, trashedAt: null } : { status: 'ACTIVE' as const, trashedAt: null } },
+      faculty: { status: 'ACTIVE' as const, trashedAt: null, ...(!filters.department && filters.faculty ? { slug: filters.faculty } : {}), university: filters.university ? { slug: filters.university, status: 'ACTIVE' as const, trashedAt: null } : { status: 'ACTIVE' as const, trashedAt: null } },
     } },
     ...(filters.department ? { OR: [
-      { programme: { department: { slug: filters.department } } },
-      {
-        isGeneralEngineering: true,
-        programme: { department: { faculty: { departments: { some: { slug: filters.department, status: 'ACTIVE', trashedAt: null } } } } },
-      },
+      { programme: { department: targetDepartment ? { id: targetDepartment.id } : { slug: filters.department } } },
+      ...(targetDepartment ? [
+        { sharingScope: 'FACULTY' as const, programme: { department: { facultyId: targetDepartment.facultyId } } },
+        { sharingScope: 'UNIVERSITY' as const, programme: { department: { faculty: { universityId: targetDepartment.faculty.universityId } } } },
+      ] : []),
     ] } : {}),
     ...(filters.q ? { AND: [{ OR: [
       { code: { contains: filters.q, mode: 'insensitive' as const } },
@@ -95,16 +109,16 @@ const courseRelations = {
 } as const;
 
 export async function listCourses(filters: CourseFilters) {
-  const where = courseWhere(filters);
+  const where = await courseWhere(filters);
   const [total, items] = await Promise.all([
     prisma.course.count({ where }),
-    prisma.course.findMany({ where, orderBy: [{ code: 'asc' }, { title: 'asc' }], skip: (filters.page - 1) * filters.pageSize, take: filters.pageSize, select: { id: true, code: true, title: true, description: true, creditUnits: true, isGeneralEngineering: true, ...courseRelations } }),
+    prisma.course.findMany({ where, orderBy: [{ code: 'asc' }, { title: 'asc' }], skip: (filters.page - 1) * filters.pageSize, take: filters.pageSize, select: { id: true, code: true, title: true, description: true, creditUnits: true, isGeneralEngineering: true, sharingScope: true, ...courseRelations } }),
   ]);
   return { items, meta: { page: filters.page, pageSize: filters.pageSize, total, totalPages: Math.ceil(total / filters.pageSize) } };
 }
 
 export async function findCourseById(courseId: string) {
-  return prisma.course.findFirst({ where: { id: courseId, status: 'ACTIVE', trashedAt: null, programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { status: 'ACTIVE', trashedAt: null, university: { status: 'ACTIVE', trashedAt: null } } } } }, select: { id: true, code: true, title: true, description: true, creditUnits: true, isGeneralEngineering: true, ...courseRelations } });
+  return prisma.course.findFirst({ where: { id: courseId, status: 'ACTIVE', trashedAt: null, programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { status: 'ACTIVE', trashedAt: null, university: { status: 'ACTIVE', trashedAt: null } } } } }, select: { id: true, code: true, title: true, description: true, creditUnits: true, isGeneralEngineering: true, sharingScope: true, ...courseRelations } });
 }
 
 export async function findUniversityBySlug(slug: string) {
@@ -211,12 +225,15 @@ export async function findDepartmentInUniversity(
     where: {
       status: 'ACTIVE',
       trashedAt: null,
-      isGeneralEngineering: true,
-      programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { id: department.faculty.id, status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } },
+      OR: [
+        { isGeneralEngineering: true, programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { id: department.faculty.id, status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } } },
+        { sharingScope: 'FACULTY', programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { id: department.faculty.id, status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } } },
+        { sharingScope: 'UNIVERSITY', programme: { status: 'ACTIVE', trashedAt: null, department: { status: 'ACTIVE', trashedAt: null, faculty: { status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } } } },
+      ],
       id: { notIn: department.programmes.flatMap((programme) => programme.courses.map((course) => course.id)) },
     },
     orderBy: [{ code: 'asc' }, { title: 'asc' }],
-    select: { id: true, code: true, title: true, description: true, creditUnits: true, ...courseRelations },
+    select: { id: true, code: true, title: true, description: true, creditUnits: true, sharingScope: true, ...courseRelations },
   });
-  return { ...department, generalCourses: generalCourses.map((course) => ({ ...course, isGeneralEngineering: true })) };
+  return { ...department, generalCourses };
 }
