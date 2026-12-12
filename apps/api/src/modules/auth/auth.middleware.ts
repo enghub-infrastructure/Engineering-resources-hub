@@ -95,22 +95,28 @@ export function requireAnyRole(...roles: string[]): RequestHandler {
 }
 
 export function makeSessionCookies(token: string, csrfToken: string, maxAgeSeconds: number) {
-  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
+  const cookieAttributes = env.nodeEnv === 'production'
+    ? '; SameSite=None; Secure'
+    : '; SameSite=Lax';
   return [
-    `${sessionCookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`,
+    `${sessionCookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly${cookieAttributes}; Max-Age=${maxAgeSeconds}`,
     makeCsrfCookie(csrfToken, maxAgeSeconds),
   ];
 }
 
 export function makeCsrfCookie(csrfToken: string, maxAgeSeconds: number) {
-  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
-  return `${csrfCookieName}=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+  const cookieAttributes = env.nodeEnv === 'production'
+    ? '; SameSite=None; Secure'
+    : '; SameSite=Lax';
+  return `${csrfCookieName}=${encodeURIComponent(csrfToken)}; Path=/${cookieAttributes}; Max-Age=${maxAgeSeconds}`;
 }
 
 export function clearSessionCookies() {
-  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
+  const cookieAttributes = env.nodeEnv === 'production'
+    ? '; SameSite=None; Secure'
+    : '; SameSite=Lax';
   return [
-    `${sessionCookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
-    `${csrfCookieName}=; Path=/; SameSite=Lax; Max-Age=0${secure}`,
+    `${sessionCookieName}=; Path=/; HttpOnly${cookieAttributes}; Max-Age=0`,
+    `${csrfCookieName}=; Path=/${cookieAttributes}; Max-Age=0`,
   ];
 }
