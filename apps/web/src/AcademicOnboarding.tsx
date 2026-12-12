@@ -20,7 +20,6 @@ interface AcademicProfile {
   currentSemesterId: string | null;
   university?: University | null;
 }
-interface ApiEnvelope<T> { data: T; error?: { message?: string; details?: Array<{ path?: string; message?: string }> } }
 interface AcademicProfileInput extends Omit<AcademicProfile, 'university'> {}
 interface CountryOption { code: string; label: string }
 interface UserProfileFields { username: string | null; avatarUrl: string | null; bio: string | null; githubUrl: string | null; linkedInUrl: string | null }
@@ -52,39 +51,25 @@ const emptyProfile: AcademicProfileInput = {
   currentSemesterId: null,
 };
 
-async function readApiData<T>(response: Response, fallback: string): Promise<T> {
-  const body = await response.json().catch(() => null) as ApiEnvelope<T> | null;
-  if (!response.ok) {
-    const details = body?.error?.details?.map((issue) => `${issue.path || 'Request'}: ${issue.message}`).join('; ');
-    throw new Error([body?.error?.message ?? fallback, details].filter(Boolean).join(' '));
-  }
-  return body?.data as T;
-}
-
 async function fetchUniversities(): Promise<University[]> {
-  const response = await fetch('/api/v1/universities');
-  return readApiData(response, 'Could not load universities.');
+  return (await apiRequest<University[]>('/universities')).data;
 }
 
 async function fetchAcademicProfile(): Promise<AcademicProfile | null> {
-  const response = await fetch('/api/v1/auth/me/academic-profile', { credentials: 'include' });
-  const data = await readApiData<{ academicProfile: AcademicProfile | null }>(response, 'Could not load your academic profile.');
+  const { data } = await apiRequest<{ academicProfile: AcademicProfile | null }>('/auth/me/academic-profile');
   return data.academicProfile;
 }
 
 async function fetchFaculties(universitySlug: string): Promise<Faculty[]> {
-  const response = await fetch(`/api/v1/universities/${universitySlug}/faculties`);
-  return readApiData(response, 'Could not load faculties.');
+  return (await apiRequest<Faculty[]>(`/universities/${universitySlug}/faculties`)).data;
 }
 
 async function fetchDepartments(universitySlug: string, facultySlug: string): Promise<Department[]> {
-  const response = await fetch(`/api/v1/universities/${universitySlug}/faculties/${facultySlug}/departments`);
-  return readApiData(response, 'Could not load departments.');
+  return (await apiRequest<Department[]>(`/universities/${universitySlug}/faculties/${facultySlug}/departments`)).data;
 }
 
 async function fetchDepartmentDetails(universitySlug: string, facultySlug: string, departmentSlug: string): Promise<DepartmentDetails> {
-  const response = await fetch(`/api/v1/universities/${universitySlug}/faculties/${facultySlug}/departments/${departmentSlug}`);
-  return readApiData(response, 'Could not load programme options.');
+  return (await apiRequest<DepartmentDetails>(`/universities/${universitySlug}/faculties/${facultySlug}/departments/${departmentSlug}`)).data;
 }
 
 async function saveAcademicProfile(profile: AcademicProfileInput) {
@@ -101,14 +86,12 @@ async function putAuth(path: string, body: unknown, fallback: string) {
 }
 
 async function fetchUserProfile(): Promise<UserProfileFields | null> {
-  const response = await fetch('/api/v1/auth/me/profile', { credentials: 'include' });
-  const data = await readApiData<{ profile: UserProfileFields | null }>(response, 'Could not load your profile.');
+  const { data } = await apiRequest<{ profile: UserProfileFields | null }>('/auth/me/profile');
   return data.profile;
 }
 
 async function fetchPreferences(): Promise<UserPreferences | null> {
-  const response = await fetch('/api/v1/auth/me/preferences', { credentials: 'include' });
-  const data = await readApiData<{ preferences: UserPreferences | null }>(response, 'Could not load your preferences.');
+  const { data } = await apiRequest<{ preferences: UserPreferences | null }>('/auth/me/preferences');
   return data.preferences;
 }
 
