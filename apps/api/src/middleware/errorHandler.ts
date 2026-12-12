@@ -5,6 +5,18 @@ import { ApiError } from '../errors/ApiError.js';
 function normalizeError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
 
+  if (typeof error === 'object' && error !== null) {
+    const storageErrorCode = 'Code' in error ? error.Code : 'code' in error ? error.code : undefined;
+    const errorName = 'name' in error ? error.name : undefined;
+    if (storageErrorCode === 'AccessDenied' || errorName === 'AccessDenied') {
+      return new ApiError(
+        502,
+        'RESOURCE_STORAGE_ACCESS_DENIED',
+        'Cloud storage denied this upload. Check that the configured bucket and storage credentials allow object writes.',
+      );
+    }
+  }
+
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') return new ApiError(413, 'RESOURCE_FILE_TOO_LARGE', 'The uploaded file exceeds the configured size limit.');
     return new ApiError(400, 'INVALID_MULTIPART_REQUEST', 'The upload must contain one file and valid metadata fields.');
@@ -40,6 +52,9 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, request, respo
       statusCode: apiError.statusCode,
       errorCode: apiError.code,
       errorType: error instanceof Error ? error.name : typeof error,
+      ...(typeof error === 'object' && error !== null && '$metadata' in error
+        ? { upstreamStatusCode: (error.$metadata as { httpStatusCode?: number } | undefined)?.httpStatusCode }
+        : {}),
     }));
   }
 
