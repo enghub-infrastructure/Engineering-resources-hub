@@ -87,6 +87,20 @@ export function ResourceSubmission() {
     setSemesterId('');
   }
 
+  function clearCoursePicker() {
+    setCourseId('');
+    setCourseSearch('');
+    setCourseMenuOpen(true);
+    setActiveCourseIndex(0);
+    setAcademicSessionId('');
+    setSemesterId('');
+  }
+
+  function clearCourseSearch() {
+    setCourseSearch('');
+    setActiveCourseIndex(0);
+  }
+
   function handleCourseKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -171,12 +185,11 @@ export function ResourceSubmission() {
           <label htmlFor="resource-course-search">Course</label>
           <div className="course-picker" ref={coursePickerRef}>
             <input id="resource-course-search" role="combobox" aria-autocomplete="list" aria-expanded={courseMenuOpen} aria-controls="resource-course-options" aria-activedescendant={courseMenuOpen && filteredCourses[activeCourseIndex] ? `resource-course-option-${filteredCourses[activeCourseIndex].id}` : undefined} value={courseMenuOpen ? courseSearch : selectedCourse ? `${selectedCourse.code} · ${selectedCourse.title}` : ''} onFocus={() => { setCourseMenuOpen(true); setCourseSearch(''); }} onChange={(event) => { setCourseSearch(event.target.value); setActiveCourseIndex(0); setCourseMenuOpen(true); }} onKeyDown={handleCourseKeyDown} onBlur={(event) => { if (!coursePickerRef.current?.contains(event.relatedTarget as Node | null)) { setCourseMenuOpen(false); setCourseSearch(''); } }} placeholder={coursesQuery.isPending ? 'Loading courses…' : coursesQuery.isError ? 'Courses could not be loaded' : courses.length ? 'Search by course code, title, or department…' : 'No courses available'} disabled={coursesQuery.isPending || courses.length === 0} autoComplete="off" />
-            <span className="course-picker-chevron" aria-hidden="true">⌄</span>
+            {(courseSearch || selectedCourse) && <button className="course-picker-clear-button" type="button" aria-label={courseMenuOpen && courseSearch ? 'Clear course search' : 'Clear selected course'} onMouseDown={(event) => event.preventDefault()} onClick={() => { if (courseMenuOpen && courseSearch) clearCourseSearch(); else clearCoursePicker(); }}>×</button>}
             {courseMenuOpen && courses.length > 0 && <div className="course-picker-options" id="resource-course-options" role="listbox" aria-label="Courses">
               {filteredCourses.length ? filteredCourses.map((course, index) => <button id={`resource-course-option-${course.id}`} className={`course-picker-option${index === activeCourseIndex ? ' is-active' : ''}`} key={course.id} type="button" role="option" aria-selected={course.id === courseId} onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setActiveCourseIndex(index)} onClick={() => selectCourse(course)}><strong>{course.code}</strong><span>{course.title}</span><small>{course.programme.department.name}</small></button>) : <p className="course-picker-empty">No matching courses. Try another search.</p>}
             </div>}
           </div>
-          {courseId && <button className="course-picker-clear" type="button" onClick={() => { setCourseId(''); setCourseSearch(''); setCourseMenuOpen(true); setAcademicSessionId(''); setSemesterId(''); }}>Clear selection</button>}
         </div>
         {coursesQuery.isError && <p className="auth-error" role="alert">{coursesQuery.error.message} <button className="inline-button" type="button" onClick={() => void coursesQuery.refetch()}>Try again</button></p>}
         {courses.length > 0 && <label>Academic session <span className="optional-label">Optional</span>
