@@ -1711,10 +1711,11 @@ a {
 }
 
 .account-resource-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 18px;
+  row-gap: 12px;
   padding: 15px;
   border: 1px solid #edf0f4;
   border-radius: 11px;
@@ -1756,6 +1757,108 @@ a {
 
 .account-resource-card>.admin-status {
   flex: 0 0 auto;
+}
+
+.account-resource-removal {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-top: 11px;
+  border-top: 1px solid #edf0f4;
+}
+
+.account-resource-removal summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 7px 11px;
+  border: 1px solid #e4dcff;
+  border-radius: 8px;
+  background: #faf8ff;
+  color: #6535bd;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.account-resource-removal summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-resource-removal summary::after {
+  content: '+';
+  font-size: 15px;
+  line-height: 1;
+}
+
+.account-resource-removal[open] summary::after {
+  content: '−';
+}
+
+.account-resource-removal summary:hover {
+  border-color: #cbb8ff;
+  background: #f4efff;
+}
+
+.account-resource-removal form {
+  display: grid;
+  grid-template-columns: minmax(170px, .75fr) minmax(240px, 1.5fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #ece7fa;
+  border-radius: 10px;
+  background: #fcfbff;
+}
+
+.account-resource-removal form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #475467;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.account-resource-removal select,
+.account-resource-removal textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #dfe3eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #253047;
+  font: inherit;
+  font-size: 12px;
+}
+
+.account-resource-removal textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.account-resource-removal form .button {
+  min-height: 39px;
+  white-space: nowrap;
+}
+
+.account-resource-card>.submission-success,
+.account-resource-card>.auth-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .account-resource-removal form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-resource-removal form .button {
+    width: 100%;
+  }
 }
 
 .account-empty-state {
