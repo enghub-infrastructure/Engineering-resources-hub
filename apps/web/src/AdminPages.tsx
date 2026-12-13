@@ -93,6 +93,7 @@ function AdminUsersContent() {
   const [queryText, setQueryText] = useState('');
   const [page, setPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState('');
+  const [selectedSuperAdminUser, setSelectedSuperAdminUser] = useState('');
   const [universityId, setUniversityId] = useState('');
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
@@ -101,6 +102,7 @@ function AdminUsersContent() {
   const users = usersQuery.data?.data ?? [];
   const universities = universitiesQuery.data?.data ?? [];
   const selected = users.find((user) => user.id === selectedUser);
+  const selectedSuperAdmin = users.find((user) => user.id === selectedSuperAdminUser);
   function searchUsers(event: FormEvent) { event.preventDefault(); setQueryText(search.trim()); setPage(1); }
   async function grantModerator() {
     if (!selected || !selected.emailVerifiedAt || !universityId) return;
@@ -111,6 +113,16 @@ function AdminUsersContent() {
       await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not grant moderator access.'); }
   }
+  async function grantSuperAdmin() {
+    if (!selectedSuperAdmin || !selectedSuperAdmin.emailVerifiedAt || selectedSuperAdmin.status !== 'ACTIVE' || selectedSuperAdmin.id === currentUser?.id || selectedSuperAdmin.roleAssignments.some((grant) => grant.role === 'SUPER_ADMIN')) return;
+    setMessage('');
+    try {
+      await readApi(`/auth/admin/users/${selectedSuperAdmin.id}/roles`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'SUPER_ADMIN' }) });
+      setMessage(`Super Admin access granted to ${selectedSuperAdmin.displayName}.`);
+      setSelectedSuperAdminUser('');
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not grant Super Admin access.'); }
+  }
   async function revoke(grantId: string) {
     setMessage('');
     try {
@@ -120,9 +132,10 @@ function AdminUsersContent() {
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not revoke this role.'); }
   }
   return <div className="site-shell"><PublicHeader /><main className="admin-page">
-    <div className="admin-title"><div><h1>Users and roles</h1><p>Assign moderator access to an active, email-verified account and choose the university they will review.</p></div></div>
+    <div className="admin-title"><div><h1>Users and roles</h1><p>Manage platform access for active, email-verified accounts.</p></div></div>
     {message && <p className="admin-feedback" role="status">{message}</p>}
     <form className="admin-search-form" onSubmit={searchUsers}><label>Find a user<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email" /></label><button className="button button-purple" type="submit">Search</button></form>
+    <section className="role-grant-panel"><h2>Grant Super Admin access</h2><div className="role-grant-fields"><label>User<select value={selectedSuperAdminUser} onChange={(event) => setSelectedSuperAdminUser(event.target.value)}><option value="">Choose a user</option>{users.map((user) => { const alreadySuperAdmin = user.roleAssignments.some((grant) => grant.role === 'SUPER_ADMIN'); const disabled = !user.emailVerifiedAt || user.status !== 'ACTIVE' || user.id === currentUser?.id || alreadySuperAdmin; return <option key={user.id} value={user.id} disabled={disabled}>{user.displayName} · {user.email}{user.id === currentUser?.id ? ' · your account' : alreadySuperAdmin ? ' · already a Super Admin' : !user.emailVerifiedAt ? ' · email not verified' : user.status !== 'ACTIVE' ? ' · inactive' : ''}</option>; })}</select></label><button className="button button-purple" type="button" disabled={!selectedSuperAdmin || !selectedSuperAdmin.emailVerifiedAt || selectedSuperAdmin.status !== 'ACTIVE' || selectedSuperAdmin.id === currentUser?.id || Boolean(selectedSuperAdmin.roleAssignments.some((grant) => grant.role === 'SUPER_ADMIN'))} onClick={() => void grantSuperAdmin()}>Grant Super Admin access</button></div><p className="field-hint">Super Admins have platform-wide privileges. Only grant this role to a trusted, email-verified account.</p></section>
     <section className="role-grant-panel"><h2>Grant moderator access</h2><div className="role-grant-fields"><label>User<select value={selectedUser} onChange={(event) => setSelectedUser(event.target.value)}><option value="">Choose a user</option>{users.map((user) => <option key={user.id} value={user.id} disabled={!user.emailVerifiedAt || user.status !== 'ACTIVE'}>{user.displayName} · {user.email}{!user.emailVerifiedAt ? ' · email not verified' : user.status !== 'ACTIVE' ? ' · inactive' : ''}</option>)}</select></label><label>University<select value={universityId} onChange={(event) => setUniversityId(event.target.value)}><option value="">Choose a university</option>{universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}</select></label><button className="button button-purple" type="button" disabled={!selected?.emailVerifiedAt || selected?.status !== 'ACTIVE' || !universityId || Boolean(selected?.roleAssignments.some((grant) => grant.role === 'MODERATOR' && grant.universityId === universityId))} onClick={() => void grantModerator()}>Grant moderator role</button></div><p className="field-hint">Moderators can review submissions from their assigned university. The API checks this scope for every moderation action.</p></section>
     {usersQuery.isPending && <p className="discovery-state" role="status">Loading users…</p>}{usersQuery.isError && <div className="catalog-message catalog-error" role="alert">{usersQuery.error.message}<button onClick={() => void usersQuery.refetch()}>Try again</button></div>}
     {usersQuery.isSuccess && users.length === 0 && <p className="discovery-state">No matching users.</p>}
