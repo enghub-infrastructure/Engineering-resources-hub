@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { PublicHeader } from './PublicHeader';
 import { useAuth } from './auth';
-import { apiRequest } from './api';
+import { apiRequest, apiUrl } from './api';
 
 interface Envelope<T> { data: T; meta?: { page: number; pageSize: number; total: number; totalPages: number }; error?: { message?: string }; }
 interface University { id: string; name: string; slug: string; }
@@ -74,7 +74,7 @@ function ResourceQueue({ adminView }: { adminView: boolean }) {
 function ResourceReviewCard({ resource, canDecide, onDecide }: { resource: AdminResource; canDecide: boolean; onDecide: (resourceId: string, action: 'APPROVED' | 'REJECTED', reason: string) => Promise<void> }) {
   const [reason, setReason] = useState('');
   return <article className="admin-resource-card"><div className="admin-resource-main"><div className="admin-resource-copy"><p className="card-kicker">{resource.status} · {resource.type.replaceAll('_', ' ')}</p><h2>{resource.title}</h2><p><Link to={`/courses/${resource.course.id}`}>{resource.course.code} · {resource.course.title}</Link></p><p className="admin-resource-meta">Submitted by {resource.uploader?.displayName ?? 'Unknown contributor'} · {new Date(resource.createdAt).toLocaleDateString()}</p><span className="resource-uploader-tag">@{resource.uploader?.profile?.username ?? 'username unavailable'}</span>{resource.description && <p className="admin-resource-description">{resource.description}</p>}
-      <div className="admin-resource-links">{resource.file && <><a href={`/api/v1/resources/${resource.id}/file`} target="_blank" rel="noreferrer">Preview file</a><a href={`/api/v1/resources/${resource.id}/file/download`}>Download</a><span>{resource.file.originalFilename}</span></>}<Link to={`/resources/${resource.id}`}>Resource details</Link></div>
+      <div className="admin-resource-links">{resource.file && <><a href={apiUrl(`/resources/${resource.id}/file`)} target="_blank" rel="noreferrer">Preview file</a><a href={apiUrl(`/resources/${resource.id}/file/download`)}>Download</a><span>{resource.file.originalFilename}</span></>}<Link to={`/resources/${resource.id}`}>Resource details</Link></div>
       </div><span className={`admin-status admin-status-${resource.status.toLowerCase()}`}>{resource.status}</span></div>
     {canDecide && <div className="moderation-actions"><label>Decision reason <span>(required for rejection)</span><textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={2000} rows={2} placeholder="Explain a rejection or revision concern." /></label><button className="button button-purple" onClick={() => void onDecide(resource.id, 'APPROVED', reason)}>Approve</button><button className="button button-outline" disabled={!reason.trim()} onClick={() => void onDecide(resource.id, 'REJECTED', reason)}>Reject with reason</button></div>}
   </article>;

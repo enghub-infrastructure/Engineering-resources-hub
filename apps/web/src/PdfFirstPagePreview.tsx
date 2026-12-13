@@ -41,6 +41,8 @@ export function PdfFirstPagePreview({ src, title }: { src: string; title: string
         pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
         const response = await fetch(src, { credentials: 'include' });
         if (!response.ok) throw new Error(`Could not load the PDF (${response.status}).`);
+        const contentType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+        if (contentType !== 'application/pdf') throw new Error('The preview endpoint returned something other than a PDF file.');
         const data = new Uint8Array(await response.arrayBuffer());
         if (cancelled) return;
         loadingTask = pdfjs.getDocument({ data });
@@ -63,7 +65,7 @@ export function PdfFirstPagePreview({ src, title }: { src: string; title: string
   }, [src]);
 
   return <div className="pdf-first-page" aria-label={`First page of ${title}`}>
-    {message && <p className="pdf-preview-message" role="status">{message}</p>}
+    {message && <p className="pdf-preview-message" role="status">{message}{hasError && <> <a href={src} target="_blank" rel="noreferrer">Open the original file</a></>}</p>}
     <canvas ref={canvasRef} hidden={hasError} aria-label={`Page 1 of ${title}`} />
   </div>;
 }

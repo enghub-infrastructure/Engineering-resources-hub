@@ -14,7 +14,7 @@ export class ApiRequestError extends Error {
 }
 
 const apiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
-const apiUrl = (path: string) => `${apiOrigin}${path.startsWith('/api/v1/') ? path : `/api/v1${path.startsWith('/') ? path : `/${path}`}`}`;
+export const apiUrl = (path: string) => `${apiOrigin}${path.startsWith('/api/v1/') ? path : `/api/v1${path.startsWith('/') ? path : `/${path}`}`}`;
 
 async function readEnvelope<T>(response: Response): Promise<ApiEnvelope<T>> {
   const body = await response.json().catch(() => null) as ApiEnvelope<T> | null;
