@@ -299,6 +299,10 @@ export function AcademicOnboarding() {
   function toggleCourseSelection(course: CourseChoice) {
     const alreadySelected = selectedCourseIds.includes(course.id);
     setSelectedCourseIds((current) => alreadySelected ? current.filter((id) => id !== course.id) : [...current, course.id]);
+    if (!alreadySelected) {
+      setCourseSearchText('');
+      setCoursePage(1);
+    }
     setSelectedCourseLabels((current) => {
       const next = { ...current };
       if (alreadySelected) delete next[course.id];
