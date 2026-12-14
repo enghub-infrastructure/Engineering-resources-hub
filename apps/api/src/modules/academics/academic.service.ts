@@ -15,6 +15,14 @@ export async function listUniversities() {
   });
 }
 
+export async function listAcademicSessions(universitySlug?: string) {
+  return prisma.academicSession.findMany({
+    where: { status: 'ACTIVE', trashedAt: null, ...(universitySlug ? { university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } } : {}) },
+    orderBy: [{ startDate: 'desc' }, { label: 'desc' }],
+    select: { id: true, label: true, university: { select: { id: true, name: true, slug: true } } },
+  });
+}
+
 export async function listFaculties(universitySlug: string) {
   return prisma.faculty.findMany({
     where: { status: 'ACTIVE', trashedAt: null, university: { slug: universitySlug, status: 'ACTIVE', trashedAt: null } },
@@ -98,6 +106,8 @@ async function courseWhere(filters: CourseFilters): Promise<Prisma.CourseWhereIn
       { code: { contains: filters.q, mode: 'insensitive' as const } },
       { title: { contains: filters.q, mode: 'insensitive' as const } },
       { description: { contains: filters.q, mode: 'insensitive' as const } },
+      { programme: { name: { contains: filters.q, mode: 'insensitive' as const } } },
+      { programme: { department: { name: { contains: filters.q, mode: 'insensitive' as const } } } },
     ] }] } : {}),
     ...(filters.level || filters.session || filters.semester ? { offerings: { some: { AND: offeringFilters } } } : {}),
   };

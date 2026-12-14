@@ -13,6 +13,8 @@ import { getUserPreferencesController, getUserProfileController, saveUserPrefere
 import { adminUsersQuerySchema } from './admin.schemas.js';
 import { listUsers } from './admin.service.js';
 import { PrismaRateLimitStore } from '../../infrastructure/PrismaRateLimitStore.js';
+import { listStudentCourses, saveStudentCourses } from './student-courses.service.js';
+import { studentCourseSelectionSchema } from './student-courses.schemas.js';
 
 export const authRouter = Router();
 
@@ -56,6 +58,18 @@ authRouter.post('/reset-password', requireTrustedOrigin, passwordResetLimiter, v
 authRouter.get('/me', requireAuth, meController);
 authRouter.get('/me/academic-profile', requireAuth, getAcademicProfileController);
 authRouter.put('/me/academic-profile', requireAuth, validateRequest({ body: academicProfileInputSchema }), saveAcademicProfileController);
+authRouter.get('/me/courses', requireAuth, async (request, response, next) => {
+  try {
+    if (!request.auth) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Sign in to view your courses.');
+    response.json({ data: await listStudentCourses(request.auth.user.id) });
+  } catch (error) { next(error); }
+});
+authRouter.put('/me/courses', requireAuth, requireCsrf, validateRequest({ body: studentCourseSelectionSchema }), async (request, response, next) => {
+  try {
+    if (!request.auth) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Sign in to update your courses.');
+    response.json({ data: await saveStudentCourses(request.auth.user.id, request.body as Parameters<typeof saveStudentCourses>[1]) });
+  } catch (error) { next(error); }
+});
 authRouter.get('/me/profile', requireAuth, getUserProfileController);
 authRouter.put('/me/profile', requireAuth, validateRequest({ body: userProfileInputSchema }), saveUserProfileController);
 authRouter.get('/me/preferences', requireAuth, getUserPreferencesController);

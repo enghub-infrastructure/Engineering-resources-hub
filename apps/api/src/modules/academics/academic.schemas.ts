@@ -30,3 +30,5 @@ export const courseFiltersSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+export const academicSessionsQuerySchema = z.object({ university: slug.optional() });
+

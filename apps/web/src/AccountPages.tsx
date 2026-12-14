@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { PublicHeader } from './PublicHeader';
 import { useAuth, type AuthUser } from './auth';
 import { ResourceSubmission } from './ResourceSubmission';
@@ -24,6 +24,15 @@ interface ResourceItem {
   semester: { label: string; programmeLevel: { code: string; label: string | null } } | null;
   file: { originalFilename: string; mediaType: string; byteSize: number } | null;
   uploader: { profile: { username: string | null } | null } | null;
+}
+
+interface StudentCourseItem {
+  courseId: string;
+  semesterId: string;
+  academicSessionId: string;
+  course: { id: string; code: string; title: string; creditUnits: number | null; programme: { name: string; department: { name: string } } };
+  semester: { code: string; label: string; programmeLevel: { code: string; label: string | null } };
+  academicSession: { label: string };
 }
 
 interface AccountDetails {
@@ -110,6 +119,10 @@ function ResourceStatus({ status }: { status: ResourceItem['status'] }) {
   return <span className={`admin-status admin-status-${status.toLowerCase()}`}>{statusLabels[status]}</span>;
 }
 
+function AccountTabs({ active }: { active: 'account' | 'courses' }) {
+  return <nav className="account-tabs" aria-label="Account pages"><Link className={active === 'account' ? 'is-active' : ''} aria-current={active === 'account' ? 'page' : undefined} to="/account">My account</Link><Link className={active === 'courses' ? 'is-active' : ''} aria-current={active === 'courses' ? 'page' : undefined} to="/my-courses">My courses</Link></nav>;
+}
+
 function UploadedResourceCard({ resource, userId }: { resource: ResourceItem; userId: string }) {
   const queryClient = useQueryClient();
   const [requestOpen, setRequestOpen] = useState(false);
@@ -187,6 +200,7 @@ export function AccountDashboard({ user }: { user: AuthUser }) {
     <PublicHeader />
     <main className="account-page account-dashboard">
       <div className="account-dashboard-heading"><div><p className="eyebrow">YOUR ENGHUB ACCOUNT</p><h1>My account</h1><p>Manage your details and keep track of your contributions.</p></div><div className="account-dashboard-actions">{canSubmit && <Link className="button button-purple" to="/app/resources/new">Upload a resource <span aria-hidden="true">＋</span></Link>}<button className="button button-outline" type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>{isSigningOut ? 'Signing out…' : 'Sign out'}</button></div></div>
+      <AccountTabs active="account" />
       {signOutError && <p className="auth-error account-dashboard-signout-error" role="alert">{signOutError}</p>}
 
       <section className="account-overview" aria-labelledby="account-details-title">
@@ -227,6 +241,25 @@ export function AccountDashboard({ user }: { user: AuthUser }) {
       </section>
     </main>
   </div>;
+}
+
+export function MyCoursesPage() {
+  const { user, isLoading } = useAuth();
+  const query = useQuery({ queryKey: ['my-student-courses', user?.id], queryFn: async () => (await apiRequest<StudentCourseItem[]>('/auth/me/courses')).data, enabled: Boolean(user) });
+  if (isLoading) return <main className="auth-page"><section className="auth-card"><p className="auth-status" role="status">Loading your courses…</p></section></main>;
+  if (!user) return <Navigate to="/login" replace state={{ from: '/my-courses' }} />;
+  const assignments = query.data ?? [];
+  return <div className="site-shell"><PublicHeader /><main className="account-page account-dashboard">
+    <div className="account-dashboard-heading"><div><p className="eyebrow">YOUR LEARNING</p><h1>My courses</h1><p>Courses you’ve selected as taking in each semester.</p></div><Link className="button button-purple" to="/onboarding">Manage courses</Link></div>
+    <AccountTabs active="courses" />
+    {query.isPending && <p className="discovery-state" role="status">Loading your courses…</p>}
+    {query.isError && <div className="catalog-message catalog-error" role="alert"><span>{query.error.message}</span><button type="button" onClick={() => void query.refetch()}>Try again</button></div>}
+    {query.isSuccess && assignments.length === 0 && <div className="account-empty-state"><span aria-hidden="true">▤</span><div><h2>No courses selected yet</h2><p>Search the catalogue in onboarding to add your current courses, carryovers, and electives.</p></div><Link className="text-link" to="/onboarding">Add courses <span aria-hidden="true">→</span></Link></div>}
+    {assignments.length > 0 && <section className="my-course-list" aria-label="Your courses">{assignments.map((assignment) => {
+      const { course, semester, academicSession } = assignment;
+      return <article className="account-detail-card my-course-card" key={`${assignment.courseId}:${assignment.semesterId}:${assignment.academicSessionId}`}><div><p className="card-kicker">{semester.programmeLevel.label ?? `${semester.programmeLevel.code} Level`} · {semester.label} · {academicSession.label}</p><h2><Link to={`/courses/${course.id}`}>{course.code} · {course.title}</Link></h2><p>{course.programme.department.name} · {course.creditUnits ?? '—'} units</p></div></article>;
+    })}</section>}
+  </main></div>;
 }
 
 export function ResourceSubmissionWorkspace() {

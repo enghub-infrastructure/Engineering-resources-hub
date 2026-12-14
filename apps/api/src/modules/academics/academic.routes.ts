@@ -5,6 +5,7 @@ import {
   getProgrammeController,
   getUniversityController,
   listCoursesController,
+  listAcademicSessionsController,
   listDepartmentsController,
   listFacultiesController,
   listProgrammesController,
@@ -56,6 +57,7 @@ academicRouter.patch('/academics/manage/deletion-requests/:requestId/decision', 
 academicRouter.post('/academics/manage/deletion-requests/:requestId/cancel', requireAuth, validateRequest({ params: deletionRequestIdParamsSchema }), cancelAcademicDeletionRequestController);
 
 academicRouter.get('/universities', listUniversitiesController);
+academicRouter.get('/academic-sessions', listAcademicSessionsController);
 academicRouter.get(
   '/universities/:slug',
   validateRequest({ params: universityParamsSchema }),
