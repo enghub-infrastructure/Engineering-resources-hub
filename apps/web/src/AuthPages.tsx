@@ -67,7 +67,27 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       await signIn(email, password);
       const profileResponse = await fetch('/api/v1/auth/me/profile', { credentials: 'include' });
       const profileResult = profileResponse.ok ? await profileResponse.json() as { data?: { profile?: { username?: string | null } | null } } : null;
-      navigate(profileResult?.data?.profile?.username ? returnTo : '/onboarding', { replace: true });
+      if (!profileResult?.data?.profile?.username) {
+        navigate('/onboarding', { replace: true });
+        return;
+      }
+
+      if (!destination) {
+        try {
+          const courses = await apiRequest<unknown[]>('/auth/me/courses');
+          if (courses.data.length === 0) {
+            const academic = await apiRequest<{ academicProfile: { programmeId: string | null; currentLevelId: string | null; currentSemesterId: string | null } | null }>('/auth/me/academic-profile');
+            const profile = academic.data.academicProfile;
+            const step = profile?.programmeId && profile.currentLevelId && profile.currentSemesterId ? 'courses' : 'academic';
+            navigate(`/onboarding?step=${step}`, { replace: true });
+            return;
+          }
+        } catch {
+          // Keep sign-in usable if the optional course-registration check is unavailable.
+        }
+      }
+
+      navigate(returnTo, { replace: true });
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : 'Could not sign you in. Please try again.');
     } finally {

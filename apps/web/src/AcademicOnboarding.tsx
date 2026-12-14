@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './auth';
 import { apiRequest } from './api';
 
@@ -105,12 +105,13 @@ function countryLabel(code: string, displayNames: Intl.DisplayNames | null) {
 export function AcademicOnboarding() {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [profile, setProfile] = useState<AcademicProfileInput>(emptyProfile);
   const [userProfile, setUserProfile] = useState<UserProfileFields>(emptyUserProfile);
   const [preferences, setPreferences] = useState<UserPreferences>(emptyPreferences);
   const [countryCode, setCountryCode] = useState('');
   const [initialized, setInitialized] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(() => searchParams.get('step') === 'courses' ? 3 : searchParams.get('step') === 'academic' ? 2 : 1);
   const [selectedSessionId, setSelectedSessionId] = useState('');
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [selectedCourseLabels, setSelectedCourseLabels] = useState<Record<string, { code: string; title: string }>>({});
