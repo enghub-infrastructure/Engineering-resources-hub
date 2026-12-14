@@ -27,9 +27,12 @@ The readiness endpoint returns `200` when ready and `503` when the database chec
 | `POST` | `/api/v1/auth/forgot-password` | Request a password reset link without revealing account existence |
 | `POST` | `/api/v1/auth/reset-password` | Set a new password using a one-time reset token |
 | `GET` | `/api/v1/auth/me` | Get the signed-in account and role grants |
+| `GET` | `/api/v1/academic-sessions` | List active sessions, optionally filtered by university |
 | `GET` | `/api/v1/auth/admin/users` | Search/paginate user accounts and role assignments (Super Administrator only) |
 | `GET` | `/api/v1/auth/me/academic-profile` | Get the signed-in user's optional academic profile |
 | `PUT` | `/api/v1/auth/me/academic-profile` | Save or clear academic institution and progress selections |
+| `GET` | `/api/v1/auth/me/courses` | List the signed-in user's course selections |
+| `PUT` | `/api/v1/auth/me/courses` | Replace the signed-in user's selections for a semester/session |
 | `GET` | `/api/v1/auth/me/profile` | Get the signed-in user's optional public profile fields |
 | `PUT` | `/api/v1/auth/me/profile` | Create or update username and optional profile details |
 | `GET` | `/api/v1/auth/me/preferences` | Get the signed-in user's learning preferences |
@@ -44,6 +47,8 @@ Registration requires `email`, `displayName`, and a password of at least 12 char
 The CSRF token is returned by login and can be refreshed from `/auth/csrf`. Registration does not create a session until email verification; successful verification starts a session and the web app proceeds to onboarding. Send the CSRF token in the `X-CSRF-Token` header with every signed-in POST, PUT, PATCH, or DELETE request. The browser must send credentials. Production session and CSRF cookies use the `Secure` attribute.
 
 Academic profile fields are optional and may be set to `null`. `PUT /auth/me/academic-profile` accepts `universityId`, `facultyId`, `departmentId`, `programmeId`, `currentLevelId`, and `currentSemesterId`. The API verifies each selected record belongs to its selected parent. A faculty requires a university; department, programme, level, and semester selections require their preceding parent. The endpoint returns `422 INVALID_ACADEMIC_PROFILE` for mismatched existing records and `400 VALIDATION_ERROR` for structurally incomplete selections. Academic profiles do not gate public browsing or resource downloads.
+
+Student course selections are optional and self-managed. `PUT /auth/me/courses` accepts `{ "semesterId": "…", "academicSessionId": "…", "courseIds": ["…"] }`; the API verifies each course and academic period is active and that they belong to the same university before replacing that semester/session's selections. Courses may come from any department and do not need a matching offering in the selected semester, supporting carryovers and electives. `GET` returns each selected course with its source department and the student's selected semester/session. The onboarding picker searches the full course catalogue for the selected university, across departments, with standard course search and pagination.
 
 The profile username is required, normalized to lowercase, must be 3–30 characters using letters, numbers, or underscores, and is unique. Avatar URLs require HTTPS; GitHub and LinkedIn URLs must use their respective domains. Bios are limited to 280 characters. Preference selections are validated against server-defined resource-kind, learning-interest, and learning-goal enums. Other profile fields and preferences are optional. All profile and preference updates require authentication and a CSRF token.
 

@@ -8,12 +8,13 @@ import {
   findProgrammeInDepartment,
   findUniversityBySlug,
   listCourses,
+  listAcademicSessions,
   listDepartments,
   listFaculties,
   listProgrammesInDepartment,
   listUniversities,
 } from './academic.service.js';
-import { courseFiltersSchema } from './academic.schemas.js';
+import { academicSessionsQuerySchema, courseFiltersSchema } from './academic.schemas.js';
 
 function routeParam(request: Request, name: string): string {
   const value = request.params[name];
@@ -29,6 +30,14 @@ export const listUniversitiesController: RequestHandler = async (_request, respo
   } catch (error) {
     next(error);
   }
+};
+
+export const listAcademicSessionsController: RequestHandler = async (request, response, next) => {
+  try {
+    const parsed = academicSessionsQuerySchema.safeParse(request.query);
+    if (!parsed.success) throw new ApiError(400, 'VALIDATION_ERROR', 'Request data is invalid.', parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })));
+    response.json({ data: await listAcademicSessions(parsed.data.university) });
+  } catch (error) { next(error); }
 };
 
 export const getUniversityController: RequestHandler = async (request, response, next) => {

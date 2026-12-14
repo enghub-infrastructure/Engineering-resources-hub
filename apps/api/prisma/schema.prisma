@@ -167,6 +167,7 @@ model User {
   emailVerificationTokens        EmailVerificationToken[]
   passwordResetTokens            PasswordResetToken[]
   academicProfile                AcademicProfile?
+  studentCourseSelections        StudentCourseSelection[]
   profile                        UserProfile?
   preferences                    UserPreferences?
   resources                      Resource[]                    @relation("ResourceUploader")
@@ -347,6 +348,7 @@ model AcademicSession {
   statusBeforeTrash RecordStatus?
   programmes        ProgrammeSession[]
   courseOffering    CourseOffering[]
+  studentCourseSelections StudentCourseSelection[]
   resources         Resource[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -408,6 +410,7 @@ model Semester {
   trashReason       String?
   statusBeforeTrash RecordStatus?
   offerings         CourseOffering[]
+  studentCourseSelections StudentCourseSelection[]
   academicProfiles  AcademicProfile[] @relation("AcademicProfileSemester")
   resources         Resource[]
   createdAt         DateTime          @default(now())
@@ -482,6 +485,7 @@ model Course {
   trashReason          String?
   statusBeforeTrash    RecordStatus?
   offerings            CourseOffering[]
+  studentCourseSelections StudentCourseSelection[]
   resources            Resource[]
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
@@ -509,6 +513,21 @@ model CourseOffering {
   @@id([courseId, semesterId, academicSessionId])
   @@index([semesterId, academicSessionId])
   @@index([status, trashedAt])
+}
+
+model StudentCourseSelection {
+  userId            String          @db.Uuid
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String          @db.Uuid
+  course            Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterId        String          @db.Uuid
+  semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  academicSessionId String          @db.Uuid
+  academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  createdAt         DateTime        @default(now())
+
+  @@id([userId, courseId, semesterId, academicSessionId])
+  @@index([userId, academicSessionId])
 }
 
 model Resource {

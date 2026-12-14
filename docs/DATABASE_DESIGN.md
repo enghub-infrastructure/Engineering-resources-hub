@@ -13,6 +13,7 @@ University 1---* Faculty 1---* Department 1---* Programme
 Programme 1---* Course
 Programme 1---* ProgrammeLevel 1---* Semester
 Course *---* Semester (through CourseOffering)
+User *---* Course (through StudentCourseSelection)
 ```
 
 ### `University`
@@ -54,6 +55,8 @@ Join entity: `programmeId`, `academicSessionId`, `status`, timestamps. Composite
 ### `CourseOffering`
 
 Join entity: `courseId`, `semesterId`, `academicSessionId?`, timestamps. Unique across the chosen scope, likely `(courseId, semesterId, academicSessionId)` with nullable uniqueness handled deliberately. This supports courses moving semesters or changing by session. Confirm whether session belongs on the offering or resource before implementation.
+
+The implemented `StudentCourseSelection` join table associates a user with a course and the student's selected semester/session using `(userId, courseId, semesterId, academicSessionId)`. It intentionally does not depend on a matching course offering in that context, so carryovers and electives remain selectable without changing course catalogue records.
 
 ## 2. Accounts and authentication
 

@@ -116,6 +116,145 @@ a {
   color: #7c3aed;
 }
 
+.header-account-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.header-account-menu > summary {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+}
+
+.header-account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.header-account-menu > summary:hover .header-account-avatar,
+.header-account-menu[open] > summary .header-account-avatar {
+  border-color: #c4a8ff;
+  background: #eee5ff;
+}
+
+.header-account-menu > summary:focus-visible {
+  outline: 3px solid #c4a8ff;
+  outline-offset: 2px;
+}
+
+.header-admin-tools {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.header-admin-tools > summary {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+
+.header-admin-tools > summary::-webkit-details-marker {
+  display: none;
+}
+
+.header-admin-tools > summary:hover,
+.header-admin-tools[open] > summary {
+  color: #6d28d9;
+}
+
+.header-admin-tools > summary:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid #c4a8ff;
+  outline-offset: 3px;
+}
+
+.header-admin-tools > summary svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  transition: transform .15s ease;
+}
+
+.header-admin-tools[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.header-account-avatar {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e9ddff;
+  border-radius: 50%;
+  background: #f4efff;
+  color: #6d28d9;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.header-account-dropdown {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid #e4e8ef;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 14px 34px #1822381c;
+}
+
+.header-account-identity {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px 11px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.header-account-identity strong {
+  overflow: hidden;
+  color: #172033;
+  text-overflow: ellipsis;
+}
+
+.header-account-identity span {
+  overflow: hidden;
+  color: #778196;
+  font-size: 11px;
+  font-weight: 450;
+  text-overflow: ellipsis;
+}
+
+.header-account-dropdown > a {
+  display: block;
+  padding: 10px;
+  border-radius: 8px;
+  color: #374151;
+}
+
+.header-account-dropdown > a:hover {
+  background: #f7f3ff;
+  color: #6d28d9;
+}
+
+.header-admin-tools .header-account-dropdown {
+  width: 230px;
+}
+
 .nav-coming-soon {
   display: flex;
   gap: 4px;
@@ -1421,6 +1560,59 @@ a {
   margin-bottom: 23px;
 }
 
+.account-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e7e9ee;
+}
+
+.account-tabs a {
+  padding: 9px 14px;
+  border: 1px solid #e3e6ed;
+  border-radius: 10px;
+  color: #586273;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-tabs a.is-active {
+  border-color: #e4d7ff;
+  background: #f4efff;
+  color: #702bea;
+}
+
+.my-course-list {
+  display: grid;
+  gap: 12px;
+}
+
+.my-course-card {
+  padding: 20px 22px;
+}
+
+.my-course-card h2 {
+  margin: 7px 0;
+  font-size: 19px;
+}
+
+.my-course-card h2 a {
+  color: #172033;
+  text-decoration: none;
+}
+
+.my-course-card h2 a:hover {
+  color: #702bea;
+}
+
+.my-course-card p:last-child {
+  margin: 0;
+  color: #788292;
+  font-size: 13px;
+}
+
 .account-dashboard-actions {
   display: flex;
   align-items: center;
@@ -2082,6 +2274,231 @@ a {
 .onboarding-stepper small {
   color: #8a91a0;
   font-size: 9px;
+}
+
+.course-picker {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.course-picker-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.course-picker-heading h2 {
+  margin: 0;
+  color: #253044;
+  font-size: 15px;
+}
+
+.course-picker-heading>span {
+  color: #77808e;
+  font-size: 12px;
+}
+
+.course-picker-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.course-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px 5px 10px;
+  border: 1px solid #e5dcff;
+  border-radius: 999px;
+  background: #f7f3ff;
+  color: #5d2ab8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.course-picker-chip button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b5b87;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.course-picker-dropdown {
+  position: relative;
+}
+
+.course-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid #dfe3eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #354052;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.course-picker-trigger:hover,
+.course-picker-trigger[aria-expanded="true"] {
+  border-color: #b69af8;
+  box-shadow: 0 0 0 3px #7c3aed16;
+}
+
+.course-picker-menu {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  margin-top: 7px;
+  padding: 12px;
+  border: 1px solid #e0e3eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 32px #18203318;
+}
+
+.course-picker-search {
+  display: grid;
+  gap: 6px;
+  color: #354052;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.course-picker-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid #dfe3eb;
+  border-radius: 8px;
+  color: #263145;
+  font: inherit;
+  font-size: 13px;
+}
+
+.course-picker-results {
+  display: grid;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 4px 0 0;
+  border: 0;
+}
+
+.course-picker-option {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #edf0f4;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.course-picker-option:has(input:checked) {
+  border-color: #c4b5fd;
+  background: #faf8ff;
+}
+
+.course-picker-option input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #7c3aed;
+}
+
+.course-picker-option>span {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  gap: 3px 10px;
+  align-items: baseline;
+}
+
+.course-picker-option strong {
+  color: #702bea;
+  font-size: 12px;
+}
+
+.course-picker-option>span>span {
+  color: #293449;
+  font-size: 13px;
+}
+
+.course-picker-option small {
+  grid-column: 2;
+  color: #788292;
+  font-size: 11px;
+}
+
+.course-picker-message {
+  margin: 4px 2px;
+  color: #697383;
+  font-size: 12px;
+}
+
+.course-picker-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #b42318;
+}
+
+.course-picker-error button {
+  padding: 6px 9px;
+  border: 1px solid #e7c4c1;
+  border-radius: 7px;
+  background: #fff;
+  color: #9d241d;
+  cursor: pointer;
+}
+
+.course-picker-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: #697383;
+  font-size: 11px;
+}
+
+.course-picker-pagination>div {
+  display: flex;
+  gap: 6px;
+}
+
+.course-picker-pagination button {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid #e0e3eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #586273;
+  cursor: pointer;
+}
+
+.course-picker-pagination button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .onboarding-save {
@@ -2825,6 +3242,39 @@ a {
     padding: 13px 2px;
     border-bottom: 1px solid #f0f1f4;
     font-size: 13px;
+  }
+
+  .primary-nav .header-account-menu {
+    border-bottom: 1px solid #f0f1f4;
+  }
+
+  .primary-nav .header-admin-tools {
+    border-bottom: 1px solid #f0f1f4;
+  }
+
+  .primary-nav .header-admin-tools > summary {
+    width: 100%;
+    min-height: 46px;
+    padding: 13px 2px;
+  }
+
+  .primary-nav .header-account-menu > summary {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .primary-nav .header-account-dropdown {
+    position: static;
+    width: 100%;
+    padding: 4px 0 8px 38px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .primary-nav .header-admin-tools .header-account-dropdown {
+    width: 100%;
   }
 
   .primary-nav .button {

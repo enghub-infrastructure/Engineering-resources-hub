@@ -8,6 +8,7 @@ import { CourseDetailPage, ExplorePage, ResourceDetailPage, UniversitiesPage, Un
 import { AdminResourcesPage, AdminUsersPage, ModerationQueuePage, RequireWorkspace } from './AdminPages';
 import { ResourceGovernancePage } from './GovernancePages';
 import { AcademicManagementPage } from './AcademicManagementPage';
+import { MyCoursesPage } from './AccountPages';
 import { useAuth } from './auth';
 import { apiRequest } from './api';
 
@@ -304,6 +305,7 @@ function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/onboarding" element={<AcademicOnboarding />} />
       <Route path="/account" element={<ProtectedAccount />} />
+      <Route path="/my-courses" element={<MyCoursesPage />} />
       <Route path="/universities/:universitySlug/faculties/:facultySlug/departments/:departmentSlug" element={<DepartmentPage />} />
       <Route path="/" element={<LandingPage />} />
       <Route path="*" element={<main className="not-found-page"><h1>Page not found</h1><p>The address may be incorrect or the page may have moved.</p><Link className="button button-purple" to="/">Return home</Link></main>} />
