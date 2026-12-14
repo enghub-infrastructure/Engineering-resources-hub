@@ -29,6 +29,16 @@ export function PublicHeader() {
   const canManageAcademics = isSuperAdmin || academicAccessQuery.data === true;
   const canReviewResources = isSuperAdmin || isModerator;
   useEffect(() => {
+    function closeDropdownsOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (adminMenuRef.current && !adminMenuRef.current.contains(target)) adminMenuRef.current.open = false;
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) accountMenuRef.current.open = false;
+    }
+    document.addEventListener('pointerdown', closeDropdownsOutside);
+    return () => document.removeEventListener('pointerdown', closeDropdownsOutside);
+  }, []);
+  useEffect(() => {
     if (!user) { setModeratorGrantNotice(null); return; }
     const recentModeratorGrants = user.roleAssignments
       .filter((assignment) => assignment.role === 'MODERATOR' && Date.now() - new Date(assignment.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000)
@@ -81,7 +91,7 @@ export function PublicHeader() {
           <nav id="public-primary-nav" className={`primary-nav public-discovery-nav${menuOpen ? ' is-open' : ''}`} aria-label="Primary navigation">
             <Link to="/explore" onClick={closeMenu}>Explore</Link>
             <Link to="/universities" onClick={closeMenu}>Universities</Link>
-            {!isSuperAdmin && <Link to="/#about" onClick={closeMenu}>About</Link>}
+            <Link to="/#about" onClick={closeMenu}>About</Link>
             {isSuperAdmin ? <details className="header-admin-tools" ref={adminMenuRef}>
               <summary aria-label="Open admin tools" title="Admin tools">
                 <span>Admin tools</span>
@@ -112,7 +122,7 @@ export function PublicHeader() {
                 </div>
               </details>
             </> : <Link to="/login" onClick={closeMenu}>Log in</Link>}
-            {!isSuperAdmin && <Link className="button button-small button-purple" to={user ? '/app/resources/new' : '/register'} onClick={closeMenu}>{user ? 'Contribute' : 'Sign up'}</Link>}
+            <Link className="button button-small button-purple" to={user ? '/app/resources/new' : '/register'} onClick={closeMenu}>{user ? 'Contribute' : 'Sign up'}</Link>
           </nav>
         </div>
       </header>
