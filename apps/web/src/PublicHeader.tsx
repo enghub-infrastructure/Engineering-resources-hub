@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -11,6 +11,8 @@ const notificationType = (kind: NotificationItem['kind']) => kind === 'RESOURCE_
 export function PublicHeader() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDetailsElement>(null);
+  const adminMenuRef = useRef<HTMLDetailsElement>(null);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [moderatorGrantNotice, setModeratorGrantNotice] = useState<{ id: string; universityId: string | null } | null>(null);
   const { user } = useAuth();
@@ -46,7 +48,11 @@ export function PublicHeader() {
   });
   const unreadCount = inboxQuery.data?.unreadCount ?? 0;
   const countLabel = unreadCount > 99 ? '99+' : String(unreadCount);
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    if (accountMenuRef.current) accountMenuRef.current.open = false;
+    if (adminMenuRef.current) adminMenuRef.current.open = false;
+  };
 
   async function revealInbox() {
     if (inboxOpen) return;
@@ -75,14 +81,38 @@ export function PublicHeader() {
           <nav id="public-primary-nav" className={`primary-nav public-discovery-nav${menuOpen ? ' is-open' : ''}`} aria-label="Primary navigation">
             <Link to="/explore" onClick={closeMenu}>Explore</Link>
             <Link to="/universities" onClick={closeMenu}>Universities</Link>
-            <Link to="/#about" onClick={closeMenu}>About</Link>
-            {(isSuperAdmin || isUniversityAdmin) && <Link className="review-nav-link" to="/app/admin/resources" onClick={closeMenu}>Resource review</Link>}
-            {(isModerator || isSuperAdmin) && <Link to="/app/governance/resources" onClick={closeMenu}>Resource governance</Link>}
-            {isSuperAdmin && <Link to="/app/admin/users" onClick={closeMenu}>Users & roles</Link>}
-            {canManageAcademics && <Link to="/app/admin/academics" onClick={closeMenu}>Academic catalogue</Link>}
-            {(isModerator || isSuperAdmin) && <Link className="review-nav-link" to="/app/moderation/queue" onClick={closeMenu}>Review queue</Link>}
-            {user ? <Link to="/account" onClick={closeMenu}>My account</Link> : <Link to="/login" onClick={closeMenu}>Log in</Link>}
-            <Link className="button button-small button-purple" to={user ? '/account' : '/register'} onClick={closeMenu}>{user ? 'Contribute' : 'Sign up'}</Link>
+            {!isSuperAdmin && <Link to="/#about" onClick={closeMenu}>About</Link>}
+            {isSuperAdmin ? <details className="header-admin-tools" ref={adminMenuRef}>
+              <summary aria-label="Open admin tools" title="Admin tools">
+                <span>Admin tools</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+              </summary>
+              <div className="header-account-dropdown">
+                <Link to="/app/admin/resources" onClick={closeMenu}>Resource review</Link>
+                <Link to="/app/governance/resources" onClick={closeMenu}>Resource governance</Link>
+                <Link to="/app/admin/users" onClick={closeMenu}>Users &amp; roles</Link>
+                <Link to="/app/admin/academics" onClick={closeMenu}>Academic catalogue</Link>
+                <Link to="/app/moderation/queue" onClick={closeMenu}>Review queue</Link>
+              </div>
+            </details> : <>
+              {isUniversityAdmin && <Link className="review-nav-link" to="/app/admin/resources" onClick={closeMenu}>Resource review</Link>}
+              {isModerator && <Link to="/app/governance/resources" onClick={closeMenu}>Resource governance</Link>}
+              {canManageAcademics && <Link to="/app/admin/academics" onClick={closeMenu}>Academic catalogue</Link>}
+              {isModerator && <Link className="review-nav-link" to="/app/moderation/queue" onClick={closeMenu}>Review queue</Link>}
+            </>}
+            {user ? <>
+              <Link to="/my-courses" onClick={closeMenu}>My courses</Link>
+              <details className="header-account-menu" ref={accountMenuRef}>
+                <summary aria-label={`Account menu for ${user.displayName}`} title="Account menu">
+                  <span className="header-account-avatar" aria-hidden="true">{user.displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
+                </summary>
+                <div className="header-account-dropdown">
+                  <div className="header-account-identity"><strong>{user.displayName}</strong><span>{user.email}</span></div>
+                  <Link to="/account" onClick={closeMenu}>My account</Link>
+                </div>
+              </details>
+            </> : <Link to="/login" onClick={closeMenu}>Log in</Link>}
+            {!isSuperAdmin && <Link className="button button-small button-purple" to={user ? '/app/resources/new' : '/register'} onClick={closeMenu}>{user ? 'Contribute' : 'Sign up'}</Link>}
           </nav>
         </div>
       </header>
