@@ -117,6 +117,8 @@ export function AcademicOnboarding() {
   const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
   const [courseSearchText, setCourseSearchText] = useState('');
   const [coursePage, setCoursePage] = useState(1);
+  const courseSearchInputRef = useRef<HTMLInputElement>(null);
+  const focusCourseSearchAfterSelection = useRef(false);
   const hydratedStudentCourseContext = useRef('');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState('');
@@ -179,6 +181,12 @@ export function AcademicOnboarding() {
   const displayNames = typeof Intl.DisplayNames === 'undefined' ? null : new Intl.DisplayNames(undefined, { type: 'region' });
   const countryOptions: CountryOption[] = countries.map((code) => ({ code, label: countryLabel(code, displayNames) }));
   const countryUniversities = universities.filter((university) => university.countryCode === countryCode);
+
+  useEffect(() => {
+    if (!focusCourseSearchAfterSelection.current) return;
+    focusCourseSearchAfterSelection.current = false;
+    courseSearchInputRef.current?.focus();
+  }, [selectedCourseIds]);
 
   useEffect(() => {
     if (!selectedSemester || studentCoursesQuery.isPending || academicSessionsQuery.isPending) return;
@@ -300,6 +308,7 @@ export function AcademicOnboarding() {
     const alreadySelected = selectedCourseIds.includes(course.id);
     setSelectedCourseIds((current) => alreadySelected ? current.filter((id) => id !== course.id) : [...current, course.id]);
     if (!alreadySelected) {
+      focusCourseSearchAfterSelection.current = true;
       setCourseSearchText('');
       setCoursePage(1);
     }
@@ -413,7 +422,7 @@ export function AcademicOnboarding() {
                 <div className="course-picker-dropdown" onKeyDown={(event) => { if (event.key === 'Escape') setCourseDropdownOpen(false); }}>
                   <button className="course-picker-trigger" type="button" aria-expanded={courseDropdownOpen} aria-controls="course-picker-menu" onClick={() => setCourseDropdownOpen((open) => !open)}><span>{courseDropdownOpen ? 'Search and select courses' : 'Choose courses'}</span><span aria-hidden="true">{courseDropdownOpen ? '⌃' : '⌄'}</span></button>
                   {courseDropdownOpen && <div className="course-picker-menu" id="course-picker-menu">
-                    <label className="course-picker-search">Search all courses<input type="search" autoFocus value={courseSearchText} onChange={(event) => { setCourseSearchText(event.target.value); setCoursePage(1); }} placeholder="Course code, title, or department" /></label>
+                    <label className="course-picker-search">Search all courses<input ref={courseSearchInputRef} type="search" autoFocus value={courseSearchText} onChange={(event) => { setCourseSearchText(event.target.value); setCoursePage(1); }} placeholder="Course code, title, or department" /></label>
                     {studentCourseCatalogueQuery.isPending && <p className="course-picker-message" role="status">Searching the course catalogue…</p>}
                     {studentCourseCatalogueQuery.isError && <div className="course-picker-message course-picker-error" role="alert"><span>{studentCourseCatalogueQuery.error.message}</span><button type="button" onClick={() => void studentCourseCatalogueQuery.refetch()}>Try again</button></div>}
                     {studentCourseCatalogueQuery.isSuccess && <>
