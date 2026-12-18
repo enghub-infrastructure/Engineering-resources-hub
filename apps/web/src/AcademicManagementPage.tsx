@@ -102,7 +102,10 @@ function CataloguePanel({ programmes, selected, onSelect, courses, loading, incl
 
 function CourseCard({ course, programme, sessions, onMutate, superAdmin, readOnlyShared = false }: { course: Course; programme?: Programme; sessions: Session[]; onMutate: (path: string, method: string, body: unknown, success: string) => Promise<boolean>; superAdmin: boolean; readOnlyShared?: boolean }) {
   const [editing, setEditing] = useState(false); const [savingCourse, setSavingCourse] = useState(false); const [offeringForm, setOfferingForm] = useState(false); const [reason, setReason] = useState(''); const [selectedSemester, setSelectedSemester] = useState(''); const [selectedSession, setSelectedSession] = useState('');
-  const semesters = (programme?.levels ?? []).flatMap((level) => level.semesters).filter((semester) => semester.status !== 'INACTIVE' && !semester.trashedAt);
+  const semesters = (programme?.levels ?? []).flatMap((level) => level.semesters.map((semester) => ({
+    ...semester,
+    programmeLevel: { id: level.id, code: level.code, label: level.label },
+  }))).filter((semester) => semester.status !== 'INACTIVE' && !semester.trashedAt);
   const programmeSessionIds = new Set((programme?.sessions ?? []).map((item) => item.academicSessionId));
   const availableSessions = sessions.filter((session) => session.status !== 'INACTIVE' && !session.trashedAt && programmeSessionIds.has(session.id));
   async function updateCourse(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); setSavingCourse(true); try { const updated = await onMutate(`/academics/manage/courses/${course.id}`, 'PATCH', { code: form.get('code'), title: form.get('title'), creditUnits: form.get('creditUnits') ? Number(form.get('creditUnits')) : null, description: form.get('description') || null, ...(superAdmin ? { sharingScope: form.get('sharingScope') } : {}) }, 'Course updated.'); if (updated) setEditing(false); } finally { setSavingCourse(false); } }
