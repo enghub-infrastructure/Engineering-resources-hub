@@ -3086,6 +3086,30 @@ a {
   overflow-wrap: anywhere;
 }
 
+.upload-progress {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #e5dcfb;
+  border-radius: 9px;
+  background: #faf8ff;
+  color: #51416f;
+  font-size: 12px;
+}
+
+.upload-progress-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-progress progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #7838e8;
+}
+
 .submission-submit {
   border: 0;
   cursor: pointer;
