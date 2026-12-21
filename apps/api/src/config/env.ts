@@ -22,7 +22,7 @@ const environmentSchema = z.object({
   R2_BUCKET_NAME: z.string().trim().min(1).optional(),
   R2_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
   R2_SECRET_ACCESS_KEY: z.string().trim().min(1).optional(),
-  RESOURCE_MAX_FILE_SIZE_BYTES: z.coerce.number().int().min(1).max(100 * 1024 * 1024).default(20 * 1024 * 1024),
+  RESOURCE_MAX_FILE_SIZE_BYTES: z.coerce.number().int().min(1).max(100 * 1024 * 1024).default(70 * 1024 * 1024),
   RESOURCE_PURGE_INTERVAL_MS: z.coerce.number().int().min(60_000).default(24 * 60 * 60 * 1000),
   EMAIL_SMTP_URL: z.string().url().refine((value) => {
     try { return ['smtp:', 'smtps:'].includes(new URL(value).protocol); }

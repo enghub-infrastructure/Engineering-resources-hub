@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from './api';
+import { apiRequest, apiUpload } from './api';
 
 export interface Course {
   id: string;
@@ -27,7 +27,7 @@ const resourceTypes = [
 ] as const;
 
 const supportedExtensions = ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.txt'];
-const maxUploadBytes = 20 * 1024 * 1024;
+const maxUploadBytes = 70 * 1024 * 1024;
 
 export async function fetchCourses(universitySlug = 'university-of-lagos'): Promise<Course[]> {
   const pageSize = 100;
@@ -58,6 +58,7 @@ export function ResourceSubmission() {
   const [error, setError] = useState('');
   const [submittedTitle, setSubmittedTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const courses = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data]);
   const selectedCourse = courses.find((course) => course.id === courseId);
   const filteredCourses = useMemo(() => {
@@ -140,11 +141,12 @@ export function ResourceSubmission() {
       return;
     }
     if (file.size > maxUploadBytes) {
-      setError('The file exceeds the 20 MB upload limit.');
+      setError('The file exceeds the 70 MB upload limit.');
       return;
     }
 
     setIsSubmitting(true);
+    setUploadProgress(0);
     try {
       const formData = new FormData();
       formData.set('courseId', courseId);
@@ -154,7 +156,7 @@ export function ResourceSubmission() {
       formData.set('description', description.trim());
       formData.set('type', type);
       formData.set('file', file);
-      await apiRequest('/resources', { method: 'POST', body: formData });
+      await apiUpload('/resources', formData, setUploadProgress);
       setSubmittedTitle(title.trim());
       setTitle('');
       setDescription('');
@@ -210,9 +212,10 @@ export function ResourceSubmission() {
         {courses.length > 0 && <label>Description <span className="optional-label">Optional</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={10_000} rows={4} placeholder="Add context that helps students understand this material." /></label>}
         {courses.length > 0 && <label>File
           <input id="resource-file" type="file" accept={supportedExtensions.join(',')} required onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
-          <span className="field-hint">PDF, Word, PowerPoint, Excel, or plain text · up to 20 MB. Selected files are checked again by the server.</span>
+          <span className="field-hint">PDF, Word, PowerPoint, Excel, or plain text · up to 70 MB. Selected files are checked again by the server.</span>
         </label>}
         {file && <p className="selected-file">Selected: {file.name} ({formatFileSize(file.size)})</p>}
+        {isSubmitting && <div className="upload-progress" role="status" aria-live="polite"><div className="upload-progress-copy"><span>Uploading file…</span><strong>{uploadProgress}%</strong></div><progress aria-label="File upload progress" max={100} value={uploadProgress} /></div>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {courses.length > 0 && <button className="button button-purple submission-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Uploading…' : 'Submit for review'}</button>}
       </form>
