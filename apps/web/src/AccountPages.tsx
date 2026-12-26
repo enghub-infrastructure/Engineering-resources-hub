@@ -249,15 +249,21 @@ export function MyCoursesPage() {
   if (isLoading) return <main className="auth-page"><section className="auth-card"><p className="auth-status" role="status">Loading your courses…</p></section></main>;
   if (!user) return <Navigate to="/login" replace state={{ from: '/my-courses' }} />;
   const assignments = query.data ?? [];
+  const semesterCount = new Set(assignments.map((assignment) => `${assignment.semesterId}:${assignment.academicSessionId}`)).size;
   return <div className="site-shell"><PublicHeader /><main className="account-page account-dashboard">
     <div className="account-dashboard-heading"><div><p className="eyebrow">YOUR LEARNING</p><h1>My courses</h1><p>Courses you’ve selected as taking in each semester.</p></div><Link className="button button-purple" to="/onboarding">Manage courses</Link></div>
     <AccountTabs active="courses" />
     {query.isPending && <p className="discovery-state" role="status">Loading your courses…</p>}
     {query.isError && <div className="catalog-message catalog-error" role="alert"><span>{query.error.message}</span><button type="button" onClick={() => void query.refetch()}>Try again</button></div>}
     {query.isSuccess && assignments.length === 0 && <div className="account-empty-state"><span aria-hidden="true">▤</span><div><h2>No courses selected yet</h2><p>Search the catalogue in onboarding to add your current courses, carryovers, and electives.</p></div><Link className="text-link" to="/onboarding">Add courses <span aria-hidden="true">→</span></Link></div>}
+    {assignments.length > 0 && <div className="my-course-summary" aria-live="polite"><strong>{assignments.length} {assignments.length === 1 ? 'course' : 'courses'}</strong><span>across {semesterCount} {semesterCount === 1 ? 'semester' : 'semesters'}</span></div>}
     {assignments.length > 0 && <section className="my-course-list" aria-label="Your courses">{assignments.map((assignment) => {
       const { course, semester, academicSession } = assignment;
-      return <article className="account-detail-card my-course-card" key={`${assignment.courseId}:${assignment.semesterId}:${assignment.academicSessionId}`}><div><p className="card-kicker">{semester.programmeLevel.label ?? `${semester.programmeLevel.code} Level`} · {semester.label} · {academicSession.label}</p><h2><Link to={`/courses/${course.id}`}>{course.code} · {course.title}</Link></h2><p>{course.programme.department.name} · {course.creditUnits ?? '—'} units</p></div></article>;
+      return <article className="account-detail-card my-course-card" key={`${assignment.courseId}:${assignment.semesterId}:${assignment.academicSessionId}`}>
+        <div className="my-course-card-top"><p className="my-course-term">{semester.programmeLevel.label ?? `${semester.programmeLevel.code} Level`}<span aria-hidden="true">·</span>{semester.label}<span aria-hidden="true">·</span>{academicSession.label}</p><span className="my-course-units">{course.creditUnits ?? '—'} <span>units</span></span></div>
+        <h2><Link to={`/courses/${course.id}`}><span className="my-course-code">{course.code}</span><span className="my-course-title">{course.title}</span><span className="my-course-arrow" aria-hidden="true">↗</span></Link></h2>
+        <p className="my-course-department">{course.programme.department.name}</p>
+      </article>;
     })}</section>}
   </main></div>;
 }
