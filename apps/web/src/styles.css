@@ -1586,19 +1586,92 @@ a {
 
 .my-course-list {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
+.my-course-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 13px;
+  color: #788292;
+  font-size: 12px;
+}
+
+.my-course-summary strong {
+  color: #283449;
+  font-size: 14px;
+}
+
 .my-course-card {
-  padding: 20px 22px;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 15px;
+  padding: 19px;
+  border-color: #e4e8f0;
+  box-shadow: 0 8px 22px #18223808;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.my-course-card:hover,
+.my-course-card:focus-within {
+  transform: translateY(-2px);
+  border-color: #d4c5ff;
+  box-shadow: 0 14px 28px #34206c12;
+}
+
+.my-course-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my-course-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  color: #707c90;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.my-course-term span {
+  color: #b0b7c3;
+}
+
+.my-course-units {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #f3efff;
+  color: #6735c2;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.my-course-units span {
+  font-weight: 600;
 }
 
 .my-course-card h2 {
-  margin: 7px 0;
-  font-size: 19px;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
 }
 
 .my-course-card h2 a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 9px;
   color: #172033;
   text-decoration: none;
 }
@@ -1607,10 +1680,44 @@ a {
   color: #702bea;
 }
 
-.my-course-card p:last-child {
+.my-course-code {
+  padding: 3px 7px;
+  border: 1px solid #e9e4f8;
+  border-radius: 6px;
+  background: #faf9ff;
+  color: #6735c2;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.my-course-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-course-arrow {
+  color: #8b70ca;
+  font-size: 15px;
+  line-height: 1.5;
+  transition: transform 160ms ease;
+}
+
+.my-course-card h2 a:hover .my-course-arrow {
+  transform: translate(2px, -2px);
+}
+
+.my-course-card h2 a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #7c3aed;
+  outline-offset: 4px;
+}
+
+.my-course-department {
   margin: 0;
   color: #788292;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .account-dashboard-actions {
@@ -2044,12 +2151,105 @@ a {
 }
 
 @media (max-width: 720px) {
+  .my-course-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .account-resource-removal form {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .account-resource-removal form .button {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .account-dashboard {
+    padding-top: 30px;
+  }
+
+  .account-dashboard-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .account-dashboard-actions {
+    width: 100%;
+  }
+
+  .account-dashboard-actions>.button {
+    flex: 1 1 150px;
+    justify-content: center;
+  }
+
+  .account-overview {
+    padding: 18px;
+  }
+
+  .account-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .account-identity>.button {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .account-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .account-preferences-card {
+    grid-column: auto;
+  }
+
+  .account-preference-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .account-detail-card,
+  .account-submissions {
+    padding: 18px;
+  }
+
+  .account-detail-list>div {
+    grid-template-columns: minmax(88px, .7fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .account-detail-list dt {
+    font-size: 11px;
+  }
+
+  .account-detail-list dd {
+    font-size: 12px;
+  }
+
+  .account-submissions-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .account-submissions-heading>.button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .account-resource-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .account-resource-card>.admin-status {
+    justify-self: start;
   }
 }
 
